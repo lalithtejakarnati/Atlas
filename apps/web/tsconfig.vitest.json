@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["vitest/globals", "@testing-library/jest-dom", "node", "jsdom"],
+    "jsx": "react-jsx",
+    "module": "ESNext"
+  },
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "src/test/setup.ts",
+    "vitest.config.ts",
+    "next-env.d.ts"
+  ],
+  "exclude": ["node_modules", ".next", "e2e", "dist"]
+}

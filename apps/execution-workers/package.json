@@ -1,0 +1,17 @@
+{
+  "name": "atlas-execution-workers",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "dev": "tsx index.ts",
+    "test": "echo 'Execution workers test placeholder'",
+    "prepare": "echo 'prepared'"
+  },
+  "dependencies": {
+    "pyodide": "^0.26.2",
+    "@electric-sql/pglite": "^0.2.14"
+  },
+  "devDependencies": {
+    "tsx": "^4.11.0"
+  }
+}

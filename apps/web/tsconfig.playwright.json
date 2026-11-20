@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["@playwright/test", "node"],
+    "module": "ESNext"
+  },
+  "include": [
+    "e2e/**/*.ts",
+    "playwright.config.ts",
+    "next-env.d.ts"
+  ],
+  "exclude": ["node_modules", ".next", "src", "dist"]
+}

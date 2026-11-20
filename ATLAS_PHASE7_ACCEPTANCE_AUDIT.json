@@ -1,0 +1,319 @@
+{
+  "audit_metadata": {
+    "phase": 7,
+    "feature": "Assessment & Competency Tracking",
+    "audit_date": "2026-11-20",
+    "auditor": "Independent Acceptance Audit",
+    "total_verification_areas": 10,
+    "overall_status": "FAIL",
+    "blocker_count": 1,
+    "critical_count": 1,
+    "major_count": 3,
+    "minor_count": 4,
+    "info_count": 2
+  },
+  "verification_areas": {
+    "1_database_schema_migration": {
+      "status": "PASS",
+      "score": 100,
+      "details": {
+        "new_tables": 11,
+        "modified_assessments_columns": 13,
+        "foreign_keys": "All defined with CASCADE/SET NULL",
+        "indexes": "On all FK columns and status/type fields",
+        "rls_enabled": 11,
+        "rls_policies": 22,
+        "grants": "authenticated, anon, service_role",
+        "helper_functions": 2,
+        "triggers": 2,
+        "seeded_competencies": 37
+      },
+      "findings": []
+    },
+    "2_assessment_engine_question_types": {
+      "status": "PASS",
+      "score": 95,
+      "details": {
+        "question_types_implemented": 5,
+        "auto_scoring": "All objective types",
+        "partial_credit": "Multiple select supported",
+        "fuzzy_matching": "Levenshtein distance for short_answer",
+        "code_execution": "Placeholder for Python/SQL; JS/TS/HTML manual",
+        "unit_tests": 84,
+        "tests_passing": 84
+      },
+      "findings": [
+        {
+          "severity": "Major",
+          "id": "PH7-ENG-001",
+          "title": "Code question auto-grading is a placeholder",
+          "description": "scoring.ts scoreCodeQuestion() returns hardcoded success for Python/SQL and 'needs manual review' for JS/TS/HTML. No actual Pyodide/PGlite integration in the scoring engine.",
+          "file": "apps/web/src/lib/assessment/scoring.ts",
+          "lines": "252-293",
+          "impact": "Code assessments cannot be auto-graded; instructor must manually review all submissions",
+          "recommendation": "Integrate actual Pyodide (Python) and PGlite (SQL) execution in scoreCodeQuestion(), or document as known limitation for Phase 9"
+        }
+      ]
+    },
+    "3_api_routes": {
+      "status": "PASS",
+      "score": 90,
+      "details": {
+        "endpoints": 11,
+        "auth_verification": "All routes verify authentication",
+        "admin_checks": "role = 'admin' on mutating routes",
+        "ownership_verification": "user_id = auth.uid() on user routes",
+        "input_validation": "Present on all mutations",
+        "data_sanitization": "Solutions hidden from non-admin users"
+      },
+      "findings": [
+        {
+          "severity": "Critical",
+          "id": "PH7-API-001",
+          "title": "Competency pages use /api/users/me/... but no 'me' route exists",
+          "description": "Pages at /competencies/page.tsx and /competencies/[id]/page.tsx fetch from /api/users/me/competencies and /api/users/me/competencies/${id}/evidence, but API routes are defined as /api/users/[userId]/competencies and /api/users/[userId]/competencies/[competencyId]/evidence with no 'me' handler.",
+          "file": "apps/web/src/app/competencies/page.tsx",
+          "lines": "45, 47",
+          "impact": "Competency dashboard and detail pages will fail at runtime with 404/400 errors",
+          "recommendation": "Add 'me' route handler that resolves to current user ID, or update pages to use actual user ID from session"
+        }
+      ]
+    },
+    "4_ui_components_pages": {
+      "status": "PASS",
+      "score": 85,
+      "details": {
+        "components": 3,
+        "pages": 8,
+        "typescript_types": "Complete",
+        "accessibility": "ARIA attributes present"
+      },
+      "findings": [
+        {
+          "severity": "Minor",
+          "id": "PH7-UI-001",
+          "title": "Incorrect params usage in Link hrefs",
+          "description": "Multiple pages use `params.then(p => p.id)` but `params` is a Promise<{id: string}>, not an object with a `.then()` method that returns the params. This will throw at runtime.",
+          "files": [
+            "apps/web/src/app/assessments/[id]/attempts/page.tsx:103,124,176,184",
+            "apps/web/src/app/competencies/[id]/page.tsx:47"
+          ],
+          "impact": "Navigation links in attempt history and competency detail pages will fail",
+          "recommendation": "Use `const { id } = await params` and then use `id` directly in href strings"
+        }
+      ]
+    },
+    "5_security": {
+      "status": "PASS",
+      "score": 95,
+      "details": {
+        "server_authoritative_timing": "calculateTiming, isAttemptTimedOut in engine",
+        "answer_immutability": "Status check prevents modification after submit",
+        "no_client_scoring": "All scoring in scoring.ts server-side",
+        "rls_user_isolation": "Users see only own attempts/answers",
+        "rls_admin_access": "Full access for admin role",
+        "rls_public_read": "Published assessments readable by all",
+        "attempt_limits": "Enforced in startAttempt",
+        "timeout_handling": "Auto-submit on timeout"
+      },
+      "findings": [
+        {
+          "severity": "Major",
+          "id": "PH7-SEC-001",
+          "title": "Hardcoded passing score in scoring engine",
+          "description": "scoreAttempt() uses hardcoded `passed: scorePercentage >= 70` instead of assessment's passing_score. Comment says 'overridden by assessment setting' but it's not.",
+          "file": "apps/web/src/lib/assessment/scoring.ts",
+          "line": 329,
+          "impact": "Assessments with custom passing_score (not 70) will incorrectly report pass/fail",
+          "recommendation": "Pass assessment passing_score to scoreAttempt() and use it instead of hardcoded 70"
+        }
+      ]
+    },
+    "6_integration_points": {
+      "status": "PASS",
+      "score": 90,
+      "details": {
+        "courses_modules_lessons": "FK columns on assessments",
+        "challenges": "Via competency_evidence mappings",
+        "coding_exercises": "Reuses ExerciseConfig types",
+        "progress_system": "Can link to lesson completion",
+        "legacy_competency_records": "Sync trigger created"
+      },
+      "findings": [
+        {
+          "severity": "Minor",
+          "id": "PH7-INT-001",
+          "title": "Domain foreign key dependency unverified",
+          "description": "Migration seeds 37 competencies with domain_slug references to 'frontend', 'backend', 'database', but no verification that domains table contains these slugs. FK will fail if domains don't exist.",
+          "file": "supabase/migrations/20261120000000_phase7_assessment_competency.sql",
+          "lines": "647-694",
+          "impact": "Migration will fail if domains table is empty or missing required slugs",
+          "recommendation": "Add domains seed data in migration or verify domains exist before competency insert"
+        },
+        {
+          "severity": "Minor",
+          "id": "PH7-INT-002",
+          "title": "Legacy competency_records sync trigger may have logic error",
+          "description": "Trigger function sync_competency_records() has WHERE clause `where NEW.user_id = NEW.user_id and NEW.competency_id = NEW.competency_id` which is always true, and FROM references NEW which may not work as intended in trigger context.",
+          "file": "supabase/migrations/20261120000000_phase7_assessment_competency.sql",
+          "lines": "701-730",
+          "impact": "Legacy competency_records may not sync correctly from user_competencies",
+          "recommendation": "Review and test trigger logic; ensure it correctly aggregates evidence from user_competency_evidence"
+        }
+      ]
+    },
+    "7_testing": {
+      "status": "PASS",
+      "score": 100,
+      "details": {
+        "unit_tests": 84,
+        "passing": 84,
+        "coverage": {
+          "scoring": 27,
+          "timing": 18,
+          "competency": 20,
+          "rubric": 19
+        },
+        "test_categories": [
+          "All 5 question types",
+          "Edge cases (empty, partial credit, fuzzy match)",
+          "Timing calculation, expiration, sync, extension",
+          "Competency thresholds, weighted averages, progress, status changes",
+          "Rubric evaluation, aggregation, validation, migration"
+        ]
+      },
+      "findings": []
+    },
+    "8_rubric_system": {
+      "status": "PARTIAL",
+      "score": 60,
+      "details": {
+        "criteria_weighted": true,
+        "multi_level_scoring": true,
+        "validation": "Weight sums, level ordering, gaps, overlaps",
+        "default_template": "Provided with 4 criteria",
+        "legacy_migration": "Supported",
+        "instructor_ui": "NOT IMPLEMENTED",
+        "engine_integration": "Placeholder only"
+      },
+      "findings": [
+        {
+          "severity": "Major",
+          "id": "PH7-RUB-001",
+          "title": "Rubric scoring not implemented in engine",
+          "description": "engine.ts submitAttempt() has placeholder: 'For now, rubric scoring is manual - placeholder for instructor evaluation'. The API exists for creating rubrics but no evaluation workflow exists.",
+          "file": "apps/web/src/lib/assessment/engine.ts",
+          "lines": "314-329",
+          "impact": "Rubrics cannot be used for assessment scoring; instructor evaluation workflow missing",
+          "recommendation": "Implement instructor rubric evaluation API endpoint and integrate with submitAttempt() or separate evaluation flow"
+        }
+      ]
+    },
+    "9_competency_tracking": {
+      "status": "PASS",
+      "score": 90,
+      "details": {
+        "formal_model": "code, name, description, level, domain",
+        "evidence_mappings": "Assessment -> competency with question_ids, threshold, weight",
+        "status_progression": "not-assessed -> needs-practice -> developing -> demonstrated",
+        "weighted_scoring": "Weighted average from multiple assessments",
+        "evidence_history": "Timestamped with assessment/attempt linkage",
+        "dashboard": "Summary cards, filters, progress grid",
+        "auto_update": "Trigger on assessment submission"
+      },
+      "findings": [
+        {
+          "severity": "Minor",
+          "id": "PH7-COMP-001",
+          "title": "AttemptTimer server sync is client-side only",
+          "description": "syncWithServer() in AttemptTimer.tsx calculates drift based on local startTimeRef, not an actual server API call. Comment acknowledges 'In a real implementation, this would call an API endpoint'.",
+          "file": "apps/web/src/components/assessment/AttemptTimer.tsx",
+          "lines": "67-89",
+          "impact": "Client timer drift detection/correction doesn't actually sync with server; relies on local clock",
+          "recommendation": "Implement /api/assessments/[id]/attempts/[attemptId]/sync endpoint for server-authoritative time sync"
+        }
+      ]
+    },
+    "10_migration_quality": {
+      "status": "PASS",
+      "score": 95,
+      "details": {
+        "order_of_operations": "Types -> Tables -> Modified columns -> Indexes -> RLS -> Policies -> Grants -> Functions -> Triggers -> Seeds",
+        "rollback_plan": "Documented in verification report",
+        "idempotency": "IF NOT EXISTS / ON CONFLICT DO NOTHING used",
+        "rls_on_all_tables": true,
+        "grants_to_roles": true
+      },
+      "findings": []
+    }
+  },
+  "findings_summary": [
+    {
+      "severity": "Critical",
+      "count": 1,
+      "items": [
+        "PH7-API-001: Competency pages use /api/users/me/... but no 'me' route exists"
+      ]
+    },
+    {
+      "severity": "Major",
+      "count": 3,
+      "items": [
+        "PH7-ENG-001: Code question auto-grading is a placeholder",
+        "PH7-RUB-001: Rubric scoring not implemented in engine",
+        "PH7-SEC-001: Hardcoded passing score in scoring engine"
+      ]
+    },
+    {
+      "severity": "Minor",
+      "count": 4,
+      "items": [
+        "PH7-UI-001: Incorrect params usage in Link hrefs",
+        "PH7-INT-001: Domain foreign key dependency unverified",
+        "PH7-INT-002: Legacy competency_records sync trigger may have logic error",
+        "PH7-COMP-001: AttemptTimer server sync is client-side only"
+      ]
+    },
+    {
+      "severity": "Info",
+      "count": 2,
+      "items": [
+        "AssessmentCard well implemented with badges, context, stats",
+        "QuestionRenderer comprehensive for all 5 types with feedback/explanations"
+      ]
+    }
+  ],
+  "recommendations": {
+    "immediate_blockers": [
+      "Fix /api/users/me/... routes or update competency pages to use actual user ID",
+      "Fix params.then() usage in Link hrefs across 2 pages"
+    ],
+    "before_production": [
+      "Implement actual Pyodide/PGlite integration for code auto-grading or document as known limitation",
+      "Implement instructor rubric evaluation workflow",
+      "Fix hardcoded passing score in scoring engine",
+      "Verify domains table has required slugs before migration",
+      "Test and fix legacy competency_records sync trigger",
+      "Implement server time sync endpoint for AttemptTimer"
+    ],
+    "phase_9_enhancements": [
+      "Build instructor rubric scoring UI",
+      "Add bulk question import/export",
+      "Build instructor analytics dashboard",
+      "Add assessment question bank management UI",
+      "Implement full code execution integration (Pyodide/PGlite)"
+    ]
+  },
+  "sign_off": {
+    "database_schema": "APPROVED",
+    "assessment_engine": "APPROVED_WITH_NOTES",
+    "api_routes": "REQUIRES_FIX",
+    "ui_components": "REQUIRES_FIX",
+    "security": "APPROVED_WITH_NOTES",
+    "integration": "APPROVED_WITH_NOTES",
+    "testing": "APPROVED",
+    "rubric_system": "INCOMPLETE",
+    "competency_tracking": "APPROVED_WITH_NOTES",
+    "migration": "APPROVED"
+  }
+}

@@ -1,0 +1,23 @@
+[api]
+enabled = true
+
+[db]
+# PostgreSQL password is stored in .env or SUPABASE_DB_PASSWORD
+project_id = "atlas-local"
+
+[auth]
+enabled = true
+email = { enable_signup = true }
+
+[storage]
+enabled = true
+
+[realtime]
+enabled = true
+
+[studio]
+enabled = true
+
+[seed]
+enabled = true
+file = "supabase/seed/seed.sql"
