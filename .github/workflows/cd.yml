@@ -82,7 +82,7 @@ jobs:
 
       - name: Notify deployment
         if: always()
-        uses: slackapi/slack-github-action@v1.25.0
+        uses: slackapi/slack-github-action@v4.1.0
         with:
           payload: |
             {
@@ -174,7 +174,7 @@ jobs:
 
       - name: Notify deployment
         if: always()
-        uses: slackapi/slack-github-action@v1.25.0
+        uses: slackapi/slack-github-action@v4.1.0
         with:
           payload: |
             {
@@ -210,7 +210,7 @@ jobs:
           VERCEL_ENV: production
 
       - name: Notify rollback
-        uses: slackapi/slack-github-action@v1.25.0
+        uses: slackapi/slack-github-action@v4.1.0
         with:
           payload: |
             {
