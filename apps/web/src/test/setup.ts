@@ -24,21 +24,16 @@ vi.mock('next/image', () => ({
   },
 }));
 
-// Mock Supabase
-vi.mock('@supabase/supabase-js', () => ({
-  createClient: () => ({
-    auth: {
-      getUser: vi.fn().mockResolvedValue({ data: { user: null }, error: null }),
-      signInWithPassword: vi.fn(),
-      signUp: vi.fn(),
-      signOut: vi.fn(),
-    },
-    from: () => ({
-      select: vi.fn().mockReturnThis(),
-      eq: vi.fn().mockReturnThis(),
-      single: vi.fn().mockResolvedValue({ data: null, error: null }),
-    }),
-  }),
+// Mock next/headers
+const mockCookieStore = new Map<string, string>();
+vi.mock('next/headers', () => ({
+  cookies: vi.fn(() => ({
+    get: vi.fn((name: string) => mockCookieStore.get(name) ? { value: mockCookieStore.get(name) } : undefined),
+    set: vi.fn((name: string, value: string) => mockCookieStore.set(name, value)),
+    delete: vi.fn((name: string) => mockCookieStore.delete(name)),
+    has: vi.fn((name: string) => mockCookieStore.has(name)),
+    getAll: vi.fn(() => Array.from(mockCookieStore.entries()).map(([name, value]) => ({ name, value }))),
+  })),
 }));
 
 // Mock react-hook-form
@@ -57,4 +52,5 @@ vi.mock('react-hook-form', () => ({
 // Global test configuration
 beforeEach(() => {
   vi.clearAllMocks();
+  mockCookieStore.clear();
 });

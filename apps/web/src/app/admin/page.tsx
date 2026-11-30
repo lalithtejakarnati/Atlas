@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import {
   Database,
   Users,
@@ -10,17 +9,19 @@ import {
   Image,
   Shield,
   BarChart3,
+  FolderKanban,
 } from 'lucide-react';
+import Link from 'next/link';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/card';
 import { Button } from '@/components/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/card';
 import { Navigation } from '@/components/navigation';
 
 export default function AdminPage() {
   return (
     <div className="min-h-screen bg-background">
       <Navigation />
-      <main className="container mx-auto px-4 py-8">
+      <main id="main-content" className="container mx-auto px-4 py-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold mb-2">Admin Studio</h1>
           <p className="text-muted-foreground">Manage content, users, and platform settings</p>
@@ -91,6 +92,23 @@ export default function AdminPage() {
                   <p>• Track content licenses</p>
                   <p>• Manage attributions</p>
                   <p>• Verify usage permissions</p>
+                </div>
+              </CardContent>
+            </Card>
+          </Link>
+
+          <Link href="/admin/projects">
+            <Card className="hover:shadow-lg transition-shadow cursor-pointer">
+              <CardHeader>
+                <FolderKanban className="h-8 w-8 text-primary mb-2" />
+                <CardTitle>Projects & Portfolio</CardTitle>
+                <CardDescription>Manage hands-on engineering projects</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="text-sm text-muted-foreground">
+                  <p>• Create/edit projects</p>
+                  <p>• Define milestones</p>
+                  <p>• Review submissions</p>
                 </div>
               </CardContent>
             </Card>

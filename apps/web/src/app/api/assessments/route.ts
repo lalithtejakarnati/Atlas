@@ -4,15 +4,16 @@
  * POST /api/assessments - Create assessment (admin)
  */
 
-import { createServerClient } from '@/lib/server/supabase-server';
-import { createAdminClient } from '@/lib/server/supabase-admin';
-import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
+import { NextRequest, NextResponse } from 'next/server';
+
+import { createAdminClient } from '@/lib/server/supabase-admin';
+import { createServerClient } from '@/lib/server/supabase-server';
 
 export async function GET(request: NextRequest) {
   try {
     const cookieStore = await cookies();
-    const supabase = createServerClient(cookieStore);
+    const supabase = await createServerClient(cookieStore);
 
     // Get current user
     const {
@@ -74,8 +75,8 @@ export async function GET(request: NextRequest) {
     }
 
     // Get user's attempt counts and best scores
-    const assessmentIds = assessments?.map((a) => a.id) || [];
-    let attemptData: Record<string, { count: number; bestScore: number | null }> = {};
+    const assessmentIds = (assessments || []).map((a: any) => a.id);
+    const attemptData: Record<string, { count: number; bestScore: number | null }> = {};
 
     if (assessmentIds.length > 0) {
       const { data: attempts } = await supabase
@@ -101,7 +102,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Format response
-    const formattedAssessments = (assessments || []).map((a) => ({
+    const formattedAssessments = (assessments || []).map((a: any) => ({
       id: a.id,
       title: a.title,
       description: a.description,
@@ -132,7 +133,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const cookieStore = await cookies();
-    const supabase = createServerClient(cookieStore);
+    const supabase = await createServerClient(cookieStore);
 
     // Get current user
     const {
@@ -178,7 +179,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Title is required' }, { status: 400 });
     }
 
-    const adminClient = createAdminClient();
+    const adminClient = await createAdminClient();
     const { data: assessment, error } = await adminClient
       .from('assessments')
       .insert({

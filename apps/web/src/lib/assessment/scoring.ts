@@ -3,6 +3,7 @@
  * Auto-scoring engine for all question types
  */
 
+import { executeCode } from './code-execution';
 import type {
   AssessmentQuestion,
   AssessmentAnswer,
@@ -15,8 +16,6 @@ import type {
   ShortAnswerConfig,
   CodeQuestionConfig,
 } from './types';
-
-import { executeCode } from './code-execution';
 
 /**
  * Score a single question based on its type and configuration

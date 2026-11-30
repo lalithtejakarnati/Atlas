@@ -3,6 +3,15 @@
  * Core assessment engine - orchestrates scoring, timing, rubrics, competencies
  */
 
+import {
+  calculateCompetencyScore,
+  determineCompetencyStatus,
+  CompetencyCalculationInput,
+  CompetencyCalculationResult,
+} from './competency';
+import { evaluateRubricCriterion, aggregateRubricScores, RubricEvaluationInput, getDefaultRubricTemplate, validateRubric } from './rubric';
+import { scoreAttempt, scoreQuestion, type ScoreAttemptOptions } from './scoring';
+import { calculateTiming, isAttemptTimedOut, getAttemptEndTime } from './timing';
 import type {
   Assessment,
   AssessmentSection,
@@ -20,16 +29,6 @@ import type {
   RubricScoreInput,
   RubricScoreOutput,
 } from './types';
-
-import { scoreAttempt, scoreQuestion, type ScoreAttemptOptions } from './scoring';
-import { calculateTiming, isAttemptTimedOut, getAttemptEndTime } from './timing';
-import {
-  calculateCompetencyScore,
-  determineCompetencyStatus,
-  CompetencyCalculationInput,
-  CompetencyCalculationResult,
-} from './competency';
-import { evaluateRubricCriterion, aggregateRubricScores, RubricEvaluationInput, getDefaultRubricTemplate, validateRubric } from './rubric';
 
 export interface AssessmentEngineConfig {
   supabase: any; // Supabase client
@@ -150,9 +149,9 @@ export class AssessmentEngine {
     }
 
     // Prepare questions (hide solutions for code questions)
-    const sectionsWithQuestions = (sections || []).map((section) => ({
+    const sectionsWithQuestions = (sections || []).map((section: any) => ({
       ...section,
-      questions: (section.assessment_questions || []).map((q) => ({
+      questions: (section.assessment_questions || []).map((q: any) => ({
         ...q,
         config: this.sanitizeQuestionConfig(q.type, q.config),
       })),
@@ -261,7 +260,7 @@ export class AssessmentEngine {
       .eq('assessment_id', attempt.assessment_id)
       .order('position');
 
-    const questions = (sections || []).flatMap((s) => s.assessment_questions || []);
+    const questions = (sections || []).flatMap((s: any) => s.assessment_questions || []);
 
     // Fetch all answers for this attempt
     const { data: answers } = await this.supabase
@@ -277,6 +276,7 @@ export class AssessmentEngine {
     // Update attempt with score
     const submittedAt = new Date().toISOString();
     const timing = calculateTiming(attempt, attempt.assessments);
+    const passed = scoreResult.passed;
 
     const { data: updatedAttempt, error: updateError } = await this.supabase
       .from('assessment_attempts')
@@ -338,7 +338,7 @@ export class AssessmentEngine {
         .select();
 
       if (!rubricError && insertedScores) {
-        rubricResult = insertedScores.map((rs) => ({
+        rubricResult = insertedScores.map((rs: any) => ({
           criterionId: rs.criterion_id,
           levelAchieved: rs.level_achieved || '',
           score: rs.score || 0,
@@ -351,7 +351,7 @@ export class AssessmentEngine {
     }
 
     // Calculate competency updates
-    const competencyUpdates = await this.updateCompetencies(attempt.assessment_id, this.userId, scoreResult.score_percentage || 0);
+    const competencyUpdates = await this.updateCompetencies(attempt.assessment_id, this.userId, scoreResult.score_percentage || 0, attemptId);
 
     return {
       attempt: updatedAttempt,
@@ -367,7 +367,8 @@ export class AssessmentEngine {
   private async updateCompetencies(
     assessmentId: string,
     userId: string,
-    score: number
+    score: number,
+    attemptId: string
   ): Promise<Array<{
     competencyId: string;
     previousStatus: string;
@@ -389,7 +390,7 @@ export class AssessmentEngine {
     }
 
     // Fetch user's attempts for relevant assessments
-    const assessmentIds = evidenceMappings.map((em) => em.assessment_id);
+    const assessmentIds = evidenceMappings.map((em: any) => em.assessment_id);
     const { data: userAttempts } = await this.supabase
       .from('assessment_attempts')
       .select('*, assessments(*)')
@@ -491,6 +492,7 @@ export class AssessmentEngine {
       evidenceAwarded: boolean;
       scoreContribution: number;
     }>;
+    timing: TimingInfo;
   }> {
     // Verify ownership
     const { data: attempt, error } = await this.supabase
@@ -514,7 +516,7 @@ export class AssessmentEngine {
       .eq('assessment_id', attempt.assessment_id)
       .order('position');
 
-    const questions = (sections || []).flatMap((s) => s.assessment_questions || []);
+    const questions = (sections || []).flatMap((s: any) => s.assessment_questions || []);
 
     const { data: answers } = await this.supabase
       .from('assessment_answers')
@@ -524,6 +526,9 @@ export class AssessmentEngine {
     const scoreResult = await scoreAttempt(questions, answers || [], {
       passingScore: attempt.assessments.passing_score,
     });
+
+    // Calculate timing
+    const timing = calculateTiming(attempt, attempt.assessments);
 
     // Fetch rubric scores if any
     const { data: rubricScores } = await this.supabase
@@ -536,7 +541,7 @@ export class AssessmentEngine {
 
     let rubricResult: RubricScoreOutput[] | undefined;
     if (rubricScores && rubricScores.length > 0) {
-      rubricResult = rubricScores.map((rs) => ({
+      rubricResult = rubricScores.map((rs: any) => ({
         criterionId: rs.criterion_id,
         levelAchieved: rs.level_achieved || '',
         score: rs.score || 0,
@@ -556,7 +561,7 @@ export class AssessmentEngine {
       `)
       .eq('assessment_id', attempt.assessment_id);
 
-    const competencyEvidence = (compEvidence || []).map((ce) => ({
+    const competencyEvidence = (compEvidence || []).map((ce: any) => ({
       competencyId: ce.competency_id,
       competencyName: ce.competencies?.name || '',
       evidenceAwarded: (attempt.score || 0) >= ce.min_score_threshold,
@@ -568,6 +573,7 @@ export class AssessmentEngine {
       scoreResult,
       rubricResult,
       competencyEvidence,
+      timing,
     };
   }
 

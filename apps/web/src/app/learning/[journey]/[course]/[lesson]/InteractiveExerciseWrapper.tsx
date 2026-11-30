@@ -7,8 +7,8 @@
 
 "use client";
 
-import { useEffect, useState } from 'react';
 import { Lock } from 'lucide-react';
+import { useEffect, useState } from 'react';
 
 import { CodingExercise } from '@/components/coding-exercise';
 

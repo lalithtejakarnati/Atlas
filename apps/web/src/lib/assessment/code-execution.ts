@@ -4,8 +4,8 @@
  * Uses Pyodide (Python) and PGlite (SQL) in Node.js
  */
 
-import { loadPyodide } from 'pyodide';
 import { PGlite } from '@electric-sql/pglite';
+import { loadPyodide } from 'pyodide';
 
 let pyodideInstance: any = null;
 let pgliteInstance: any = null;

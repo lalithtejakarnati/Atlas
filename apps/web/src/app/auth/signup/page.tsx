@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from 'react';
+import { Github, Mail, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Github, Mail, AlertCircle } from 'lucide-react';
+import { useState } from 'react';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/card';
 import { Button } from '@/components/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/card';
 import { Navigation } from '@/components/navigation';
 import { useAuth } from '@/contexts/auth-context';
 

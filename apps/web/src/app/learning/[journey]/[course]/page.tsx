@@ -1,9 +1,9 @@
-import { notFound } from 'next/navigation';
-import Link from 'next/link';
 import { ChevronRight, BookOpen, Clock, CheckCircle, PlayCircle, ArrowRight, ArrowLeft } from 'lucide-react';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/card';
 import { Button } from '@/components/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/card';
 import { Navigation } from '@/components/navigation';
 import { createSupabaseServerClient } from '@/lib/server/supabase-server';
 

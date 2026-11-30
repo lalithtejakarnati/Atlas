@@ -1,12 +1,12 @@
 "use client";
 
-import { Suspense, useState } from 'react';
+import { Mail, AlertCircle, CheckCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Mail, AlertCircle, CheckCircle } from 'lucide-react';
+import { Suspense, useState } from 'react';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/card';
 import { Button } from '@/components/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/card';
 import { Navigation } from '@/components/navigation';
 
 function ConfirmPageContent() {

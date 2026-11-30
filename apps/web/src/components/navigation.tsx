@@ -1,12 +1,12 @@
 'use client';
 
+import { Button } from '@atlas/ui';
+import { Menu, X, Bell, Moon, Sun, User, Home, BookOpen, Code, Database, Award, Settings, BarChart3, LogOut } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { useState, useEffect, useContext } from 'react';
-import { Menu, X, Bell, Moon, Sun, User, Home, BookOpen, Code, Database, Award, Settings, BarChart3, LogOut } from 'lucide-react';
 
-import { Button } from '@/components/button';
 import { AuthContext } from '@/contexts/auth-context';
 
 const navigationItems = [
@@ -38,7 +38,7 @@ function NavigationInner() {
   // Return minimal navigation without user-specific items
   if (!mounted || !auth) {
     return (
-      <header className="border-b">
+      <header className="border-b" role="banner">
         <div className="container mx-auto px-4">
           <div className="flex items-center justify-between h-16">
             <Link href="/" className="flex items-center gap-2 font-bold text-xl">
@@ -47,7 +47,7 @@ function NavigationInner() {
               </div>
               <span>Atlas</span>
             </Link>
-            <nav className="hidden md:flex items-center gap-1">
+            <nav className="hidden md:flex items-center gap-1" role="navigation" aria-label="Main navigation">
               {navigationItems.slice(0, 2).map((item) => ( // Home, Explore only
                 <Link key={item.name} href={item.href}>
                   <Button
@@ -92,7 +92,7 @@ function NavigationInner() {
   };
 
   return (
-    <header className="border-b">
+    <header className="border-b" role="banner">
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
@@ -103,14 +103,14 @@ function NavigationInner() {
             <span>Atlas</span>
           </Link>
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-1">
+          <nav className="hidden md:flex items-center gap-1" role="navigation" aria-label="Main navigation">
             {navigationItems.map((item) => (
               <Link key={item.name} href={item.href}>
                 <Button
                   variant={pathname === item.href ? 'default' : 'ghost'}
                   size="sm"
                 >
-                  <item.icon className="h-4 w-4 mr-2" />
+                  <item.icon className="h-4 w-4 mr-2" aria-hidden="true" />
                   {item.name}
                 </Button>
               </Link>
@@ -123,6 +123,8 @@ function NavigationInner() {
               size="icon"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
               aria-label="Toggle menu"
+              aria-expanded={isMenuOpen}
+              aria-controls="mobile-menu"
             >
               {isMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </Button>
@@ -131,24 +133,24 @@ function NavigationInner() {
           <div className="hidden md:flex items-center gap-2">
             <ToggleTheme />
             <Button variant="ghost" size="icon" aria-label="Notifications">
-              <Bell className="h-5 w-5" />
+              <Bell className="h-5 w-5" aria-hidden="true" />
             </Button>
             {user ? (
               <>
                 <Link href="/portfolio">
                   <Button variant="ghost" size="sm">
-                    <User className="h-4 w-4 mr-2" />
+                    <User className="h-4 w-4 mr-2" aria-hidden="true" />
                     {user.user_metadata?.name || user.email?.split('@')[0]}
                   </Button>
                 </Link>
                 <Button variant="ghost" size="icon" onClick={handleLogout} aria-label="Logout">
-                  <LogOut className="h-4 w-4" />
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </>
             ) : (
               <Link href="/auth/signin">
                 <Button variant="ghost" size="sm">
-                  <User className="h-4 w-4 mr-2" />
+                  <User className="h-4 w-4 mr-2" aria-hidden="true" />
                   Sign In
                 </Button>
               </Link>
@@ -157,7 +159,7 @@ function NavigationInner() {
         </div>
         {/* Mobile Menu */}
         {isMenuOpen && (
-          <div className="md:hidden py-4 border-t">
+          <div id="mobile-menu" className="md:hidden py-4 border-t" role="navigation" aria-label="Mobile menu">
             <nav className="flex flex-col gap-2">
               {navigationItems.map((item) => (
                 <Link

@@ -18,6 +18,16 @@ create extension if not exists pgcrypto;
 \set public_user_id '44444444-4444-4444-4444-444444444444'
 \set private_user_id '55555555-5555-5555-5555-555555555555'
 
+-- Insert test users into auth.users first (required for profiles FK)
+insert into auth.users (id, email, encrypted_password, email_confirmed_at, created_at, updated_at, raw_app_meta_data, raw_user_meta_data, is_super_admin, role)
+values
+  (:'admin_id', 'admin@test.com', 'test', now(), now(), now(), '{"provider":"email","providers":["email"]}', '{}', false, 'authenticated'),
+  (:'learner_id', 'learner@test.com', 'test', now(), now(), now(), '{"provider":"email","providers":["email"]}', '{}', false, 'authenticated'),
+  (:'other_learner_id', 'other@test.com', 'test', now(), now(), now(), '{"provider":"email","providers":["email"]}', '{}', false, 'authenticated'),
+  (:'public_user_id', 'public@test.com', 'test', now(), now(), now(), '{"provider":"email","providers":["email"]}', '{}', false, 'authenticated'),
+  (:'private_user_id', 'private@test.com', 'test', now(), now(), now(), '{"provider":"email","providers":["email"]}', '{}', false, 'authenticated')
+on conflict (id) do nothing;
+
 -- Insert test profiles
 -- Admin profile must be created first (as superuser via test runner)
 -- All other profiles must be 'student' due to validate_profile_role trigger
@@ -1475,6 +1485,430 @@ exception when others then
   end if;
 end;
 $$;
+
+reset role;
+
+
+-- ============================================================
+-- TEST 31: Phase 8 - Learner can INSERT own project milestone
+-- ============================================================
+\echo 'TEST 31: Phase 8 - project_milestones INSERT policy (learner own)'
+
+-- Verify the policy exists (migration 20261124000001 applied)
+\echo '31-verify: project_milestones_learner_insert policy exists'
+select polname, pg_get_expr(polqual, polrelid) as using_expr, pg_get_expr(polwithcheck, polrelid) as check_expr
+from pg_policy
+where polrelid = 'project_milestones'::regclass and polname = 'project_milestones_learner_insert';
+
+:run_as_learner
+\echo '31a: Learner creates their own learner_project'
+do $$
+declare
+  v_result text;
+  v_project_id uuid;
+begin
+  select id into v_project_id from projects where slug = 'personal-portfolio-website' limit 1;
+  insert into learner_projects (user_id, project_id, status)
+  values ('11111111-1111-1111-1111-111111111111', v_project_id, 'in_progress')
+  on conflict (user_id, project_id) do update set status = 'in_progress';
+  v_result := 'PASS: Learner project created/exists';
+exception when others then
+  v_result := 'FAIL: Could not create learner_project - ' || sqlerrm;
+raise notice '%', v_result;
+end;
+$$;
+
+\echo '31b: Learner can INSERT milestone for own project (should succeed)'
+do $$
+declare
+  v_result text;
+  v_project_id uuid;
+begin
+  select id into v_project_id from projects where slug = 'personal-portfolio-website' limit 1;
+  insert into project_milestones (project_id, user_id, title, description, position, required)
+  values (v_project_id, '11111111-1111-1111-1111-111111111111', 'My Custom Milestone', 'Test milestone', 99, true);
+  v_result := 'PASS: Learner INSERT own milestone succeeded';
+exception when others then
+  v_result := 'FAIL: Learner INSERT own milestone blocked - ' || sqlstate || ' - ' || sqlerrm;
+raise notice '%', v_result;
+end;
+$$;
+
+reset role;
+
+-- ============================================================
+-- TEST 32: Phase 8 - Learner CANNOT INSERT milestone for another user
+-- ============================================================
+\echo 'TEST 32: Phase 8 - project_milestones INSERT policy (cannot insert for others)'
+
+:run_as_learner
+\echo '32a: Learner cannot INSERT milestone for another user (should fail)'
+do $$
+declare
+  v_result text;
+  v_project_id uuid;
+begin
+  select id into v_project_id from projects where slug = 'personal-portfolio-website' limit 1;
+  insert into project_milestones (project_id, user_id, title, description, position, required)
+  values (v_project_id, '22222222-2222-2222-2222-222222222222', 'Hacked Milestone', 'Should fail', 1, true);
+  v_result := 'FAIL: Learner INSERT milestone for other user succeeded';
+exception when others then
+  if sqlstate = '42501' then
+    v_result := 'PASS: Learner INSERT milestone for other user blocked by RLS - ' || sqlerrm;
+  else
+    v_result := 'FAIL: Unexpected error: ' || sqlstate || ' - ' || sqlerrm;
+  end if;
+raise notice '%', v_result;
+end;
+$$;
+
+reset role;
+
+-- ============================================================
+-- TEST 33: Phase 8 - Instructor/Admin full access to milestones
+-- ============================================================
+\echo 'TEST 33: Phase 8 - Instructor/Admin can INSERT/UPDATE/DELETE any milestone'
+
+:run_as_admin
+\echo '33a: Admin can INSERT milestone for any user (should succeed)'
+do $$
+declare
+  v_result text;
+  v_project_id uuid;
+begin
+  select id into v_project_id from projects where slug = 'task-manager-api' limit 1;
+  insert into project_milestones (project_id, user_id, title, description, position, required, created_by)
+  values (v_project_id, '22222222-2222-2222-2222-222222222222', 'Admin Created Milestone', 'For other learner', 50, true, '33333333-3333-3333-3333-333333333333');
+  v_result := 'PASS: Admin INSERT milestone succeeded';
+exception when others then
+  v_result := 'FAIL: Admin INSERT milestone blocked - ' || sqlstate || ' - ' || sqlerrm;
+raise notice '%', v_result;
+end;
+$$;
+
+\echo '33b: Admin can UPDATE any milestone (should succeed)'
+do $$
+declare
+  v_result text;
+begin
+  update project_milestones set title = 'Updated by Admin'
+  where title = 'Admin Created Milestone';
+  if found then
+    v_result := 'PASS: Admin UPDATE milestone succeeded';
+  else
+    v_result := 'FAIL: Admin UPDATE affected 0 rows';
+  end if;
+exception when others then
+  v_result := 'FAIL: Admin UPDATE blocked - ' || sqlerrm;
+raise notice '%', v_result;
+end;
+$$;
+
+\echo '33c: Admin can DELETE any milestone (should succeed)'
+do $$
+declare
+  v_result text;
+begin
+  delete from project_milestones where title = 'Updated by Admin';
+  if found then
+    v_result := 'PASS: Admin DELETE milestone succeeded';
+  else
+    v_result := 'FAIL: Admin DELETE affected 0 rows';
+  end if;
+exception when others then
+  v_result := 'FAIL: Admin DELETE blocked - ' || sqlerrm;
+raise notice '%', v_result;
+end;
+$$;
+
+reset role;
+
+-- ============================================================
+-- TEST 34: Phase 8 - Service role bypass for server APIs
+-- ============================================================
+\echo 'TEST 34: Phase 8 - Service role bypass works for server APIs'
+
+:run_as_service
+\echo '34a: Service role can INSERT project_validations (server API pattern)'
+do $$
+declare
+  v_result text;
+  v_learner_project_id uuid;
+begin
+  select id into v_learner_project_id from learner_projects where user_id = '11111111-1111-1111-1111-111111111111' limit 1;
+  if v_learner_project_id is null then
+    insert into learner_projects (user_id, project_id, status)
+    select '11111111-1111-1111-1111-111111111111', id, 'in_progress' from projects limit 1
+    returning id into v_learner_project_id;
+  end if;
+  insert into project_validations (learner_project_id, validation_type, status, validation_rules)
+  values (v_learner_project_id, 'automated', 'pending', '{"test": true}'::jsonb);
+  v_result := 'PASS: Service role INSERT project_validations succeeded';
+exception when others then
+  v_result := 'FAIL: Service role INSERT blocked - ' || sqlstate || ' - ' || sqlerrm;
+raise notice '%', v_result;
+end;
+$$;
+
+\echo '34b: Service role can UPDATE project_validations (server API pattern)'
+do $$
+declare
+  v_result text;
+begin
+  update project_validations set status = 'passed', results = '{"score": 100}'::jsonb
+  where status = 'pending';
+  if found then
+    v_result := 'PASS: Service role UPDATE project_validations succeeded';
+  else
+    v_result := 'FAIL: Service role UPDATE affected 0 rows';
+  end if;
+exception when others then
+  v_result := 'FAIL: Service role UPDATE blocked - ' || sqlerrm;
+raise notice '%', v_result;
+end;
+$$;
+
+reset role;
+
+-- ============================================================
+-- TEST 35: Phase 8 - Project Rubric tables RLS and state machine
+-- ============================================================
+\echo 'TEST 35: Phase 8 - Project Rubric tables RLS and state machine validation'
+
+\echo '35-verify: Phase 8 tables exist with RLS enabled'
+select relname, relrowsecurity
+from pg_class
+where relname in ('learner_projects', 'project_submissions', 'project_milestones',
+                  'project_files', 'portfolio_projects', 'project_rubrics', 'project_rubric_criteria',
+                  'project_rubric_evaluations', 'project_rubric_criterion_scores', 'project_validations',
+                  'learner_project_status_history')
+order by relname;
+
+:run_as_learner
+\echo '35a: Learner can read project rubrics'
+do $$
+declare
+  v_count int;
+begin
+  select count(*) into v_count from project_rubrics where is_active = true;
+  if v_count > 0 then
+    raise notice 'PASS: Learner can read % active project rubrics', v_count;
+  else
+    raise notice 'FAIL: No project rubrics visible to learner';
+  end if;
+end;
+$$;
+
+\echo '35b: Learner cannot INSERT project rubrics (admin/instructor only)'
+do $$
+declare
+  v_result text;
+begin
+  insert into project_rubrics (project_id, title, max_score, passing_score, created_by)
+  values ((select id from projects limit 1), 'Fake Rubric', 100, 70, '11111111-1111-1111-1111-111111111111');
+  v_result := 'FAIL: Learner INSERT project rubric succeeded';
+exception when others then
+  if sqlstate = '42501' then
+    v_result := 'PASS: Learner INSERT project rubric blocked by RLS';
+  else
+    v_result := 'FAIL: Unexpected error: ' || sqlstate || ' - ' || sqlerrm;
+  end if;
+raise notice '%', v_result;
+end;
+$$;
+
+\echo '35c: Learner can read project rubric criteria'
+do $$
+declare
+  v_count int;
+begin
+  select count(*) into v_count from project_rubric_criteria;
+  if v_count > 0 then
+    raise notice 'PASS: Learner can read % project rubric criteria', v_count;
+  else
+    raise notice 'FAIL: No project rubric criteria visible';
+  end if;
+end;
+$$;
+
+reset role;
+
+:run_as_admin
+\echo '35d: Admin can INSERT project rubric (should succeed)'
+do $$
+declare
+  v_result text;
+  v_rubric_id uuid;
+begin
+  insert into project_rubrics (project_id, title, description, max_score, passing_score, created_by)
+  values ((select id from projects limit 1), 'Admin Test Project Rubric', 'Test', 100, 70, '33333333-3333-3333-3333-333333333333')
+  returning id into v_rubric_id;
+  v_result := 'PASS: Admin INSERT project rubric succeeded';
+exception when others then
+  v_result := 'FAIL: Admin INSERT project rubric blocked - ' || sqlerrm;
+raise notice '%', v_result;
+end;
+$$;
+
+\echo '35e: Admin can INSERT project rubric criteria (should succeed)'
+do $$
+declare
+  v_result text;
+  v_rubric_id uuid;
+begin
+  select id into v_rubric_id from project_rubrics where title = 'Admin Test Project Rubric' limit 1;
+  insert into project_rubric_criteria (rubric_id, title, max_score, weight, position)
+  values (v_rubric_id, 'Test Criterion', 50, 1.0, 1);
+  v_result := 'PASS: Admin INSERT project rubric criteria succeeded';
+exception when others then
+  v_result := 'FAIL: Admin INSERT project rubric criteria blocked - ' || sqlerrm;
+raise notice '%', v_result;
+end;
+$$;
+
+\echo '35f: Status history INSERT policy works for learner'
+do $$
+declare
+  v_result text;
+  v_lp_id uuid;
+begin
+  select id into v_lp_id from learner_projects where user_id = '11111111-1111-1111-1111-111111111111' limit 1;
+  insert into learner_project_status_history (learner_project_id, user_id, from_status, to_status, changed_by)
+  values (v_lp_id, '11111111-1111-1111-1111-111111111111', 'not_started', 'in_progress', '11111111-1111-1111-1111-111111111111');
+  v_result := 'PASS: Status history INSERT succeeded';
+exception when others then
+  v_result := 'FAIL: Status history INSERT blocked - ' || sqlstate || ' - ' || sqlerrm;
+raise notice '%', v_result;
+end;
+$$;
+
+\echo '35g: Learner can read own status history'
+select count(*) as history_count from learner_project_status_history where user_id = '11111111-1111-1111-1111-111111111111';
+
+reset role;
+
+:run_as_learner
+\echo '35h: Learner cannot INSERT status history for another user'
+do $$
+declare
+  v_result text;
+  v_lp_id uuid;
+begin
+  select id into v_lp_id from learner_projects where user_id = '22222222-2222-2222-2222-222222222222' limit 1;
+  if v_lp_id is null then
+    raise notice 'SKIP: No learner_project for other user';
+    return;
+  end if;
+  insert into learner_project_status_history (learner_project_id, user_id, from_status, to_status, changed_by)
+  values (v_lp_id, '22222222-2222-2222-2222-222222222222', 'not_started', 'in_progress', '11111111-1111-1111-1111-111111111111');
+  v_result := 'FAIL: Learner INSERT status history for other user succeeded';
+exception when others then
+  if sqlstate = '42501' then
+    v_result := 'PASS: Learner INSERT status history for other user blocked';
+  else
+    v_result := 'FAIL: Unexpected error: ' || sqlstate || ' - ' || sqlerrm;
+  end if;
+raise notice '%', v_result;
+end;
+$$;
+
+reset role;
+
+-- ============================================================
+-- TEST 36: Phase 8 - Portfolio projects RLS
+-- ============================================================
+\echo 'TEST 36: Phase 8 - Portfolio projects access control'
+
+:run_as_learner
+\echo '36a: Learner can INSERT own portfolio project'
+do $$
+declare
+  v_result text;
+begin
+  insert into portfolio_projects (user_id, title, visibility)
+  values ('11111111-1111-1111-1111-111111111111', 'My Portfolio Project', 'private');
+  v_result := 'PASS: Learner INSERT own portfolio project succeeded';
+exception when others then
+  v_result := 'FAIL: Learner INSERT portfolio project blocked - ' || sqlstate || ' - ' || sqlerrm;
+raise notice '%', v_result;
+end;
+$$;
+
+\echo '36b: Learner cannot INSERT portfolio project for another user'
+do $$
+declare
+  v_result text;
+begin
+  insert into portfolio_projects (user_id, title, visibility)
+  values ('22222222-2222-2222-2222-222222222222', 'Hacked Portfolio', 'public');
+  v_result := 'FAIL: Learner INSERT portfolio for other user succeeded';
+exception when others then
+  if sqlstate = '42501' then
+    v_result := 'PASS: Learner INSERT portfolio for other user blocked by RLS';
+  else
+    v_result := 'FAIL: Unexpected error: ' || sqlstate || ' - ' || sqlerrm;
+  end if;
+raise notice '%', v_result;
+end;
+$$;
+
+reset role;
+
+-- ============================================================
+-- TEST 37: Phase 8 - Project submissions RLS
+-- ============================================================
+\echo 'TEST 37: Phase 8 - Project submissions ownership'
+
+:run_as_learner
+\echo '37a: Learner can INSERT own project submission'
+do $$
+declare
+  v_result text;
+  v_lp_id uuid;
+  v_project_id uuid;
+begin
+  select id, project_id into v_lp_id, v_project_id from learner_projects where user_id = '11111111-1111-1111-1111-111111111111' limit 1;
+  insert into project_submissions (learner_project_id, user_id, project_id, status, notes)
+  values (v_lp_id, '11111111-1111-1111-1111-111111111111', v_project_id, 'draft', 'Test submission');
+  v_result := 'PASS: Learner INSERT own submission succeeded';
+exception when others then
+  v_result := 'FAIL: Learner INSERT submission blocked - ' || sqlstate || ' - ' || sqlerrm;
+raise notice '%', v_result;
+end;
+$$;
+
+\echo '37b: Learner cannot INSERT submission for another user'
+do $$
+declare
+  v_result text;
+  v_lp_id uuid;
+  v_project_id uuid;
+begin
+  select id, project_id into v_lp_id, v_project_id from learner_projects where user_id = '11111111-1111-1111-1111-111111111111' limit 1;
+  insert into project_submissions (learner_project_id, user_id, project_id, status, notes)
+  values (v_lp_id, '22222222-2222-2222-2222-222222222222', v_project_id, 'draft', 'Hacked');
+  v_result := 'FAIL: Learner INSERT submission for other user succeeded';
+exception when others then
+  if sqlstate = '42501' then
+    v_result := 'PASS: Learner INSERT submission for other user blocked by RLS';
+  else
+    v_result := 'FAIL: Unexpected error: ' || sqlstate || ' - ' || sqlerrm;
+  end if;
+raise notice '%', v_result;
+end;
+$$;
+
+\echo '37c: Learner can SELECT own submissions'
+select count(*) as own_submissions from project_submissions where user_id = '11111111-1111-1111-1111-111111111111';
+
+\echo '37d: Learner cannot see other user submissions'
+select count(*) as other_submissions from project_submissions where user_id = '22222222-2222-2222-2222-222222222222';
+
+reset role;
+
+:run_as_admin
+\echo '37e: Admin can SELECT all submissions'
+select count(*) as all_submissions from project_submissions;
 
 reset role;
 

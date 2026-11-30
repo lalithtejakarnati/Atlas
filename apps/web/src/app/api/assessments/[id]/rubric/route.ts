@@ -4,10 +4,11 @@
  * POST /api/assessments/[id]/rubric - Create/update rubric (admin)
  */
 
-import { createServerClient } from '@/lib/server/supabase-server';
-import { createAdminClient } from '@/lib/server/supabase-admin';
-import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
+import { NextRequest, NextResponse } from 'next/server';
+
+import { createAdminClient } from '@/lib/server/supabase-admin';
+import { createServerClient } from '@/lib/server/supabase-server';
 
 export async function GET(
   request: NextRequest,
@@ -15,7 +16,7 @@ export async function GET(
 ) {
   try {
     const cookieStore = await cookies();
-    const supabase = createServerClient(cookieStore);
+    const supabase = await createServerClient(cookieStore);
     const { id } = await params;
 
     // Get current user
@@ -79,7 +80,7 @@ export async function POST(
 ) {
   try {
     const cookieStore = await cookies();
-    const supabase = createServerClient(cookieStore);
+    const supabase = await createServerClient(cookieStore);
     const { id } = await params;
 
     // Get current user
@@ -122,7 +123,7 @@ export async function POST(
       return NextResponse.json({ error: 'Criteria weights must sum to 100%' }, { status: 400 });
     }
 
-    const adminClient = createAdminClient();
+    const adminClient = await createAdminClient();
 
     // Upsert rubric
     const { data: rubric, error: rubricError } = await adminClient

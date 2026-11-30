@@ -16,10 +16,25 @@
     "concurrently": "^8.2.2",
     "husky": "^9.0.11",
     "lint-staged": "^15.2.0",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "postcss": "8.5.18",
+    "tinypool": "^2.2.0",
+    "vitest": "5.1.1"
   },
   "engines": {
     "node": ">=18",
     "pnpm": ">=8"
+  },
+  "dependencies": {
+    "monaco-editor": "^0.57.0"
+  },
+  "overrides": {
+    "tinypool": "^2.1.2",
+    "postcss": ">=8.5.18"
+  },
+  "pnpm": {
+    "overrides": {
+      "tinypool": "^2.1.2"
+    }
   }
 }

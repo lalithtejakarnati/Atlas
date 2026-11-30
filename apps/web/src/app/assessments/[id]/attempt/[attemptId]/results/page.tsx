@@ -5,9 +5,11 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { FileText } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useState, useEffect } from 'react';
+
 import { AssessmentAttempt, AttemptScoreResult, RubricScoreOutput } from '@/lib/assessment/types';
 
 interface ResultsPageProps {
@@ -270,6 +272,15 @@ export default function ResultsPage({ params }: ResultsPageProps) {
           >
             View Competency Dashboard
           </Link>
+          {rubric_result && rubric_result.length > 0 && (
+            <Link
+              href={`/assessments/${assessment.id}/attempts/${attempt.id}/evaluate`}
+              className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 flex items-center gap-2"
+            >
+              <FileText className="h-4 w-4" />
+              Evaluate Rubric
+            </Link>
+          )}
         </div>
       </div>
     </div>

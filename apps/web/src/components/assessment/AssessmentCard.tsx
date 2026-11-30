@@ -5,8 +5,9 @@
 
 'use client';
 
-import { AssessmentCatalogItem } from '@/lib/assessment/types';
 import Link from 'next/link';
+
+import { AssessmentCatalogItem } from '@/lib/assessment/types';
 
 interface AssessmentCardProps {
   assessment: AssessmentCatalogItem;

@@ -7,9 +7,9 @@
 
 "use client";
 
+import Editor, { type Monaco } from '@monaco-editor/react';
+import { Play, RotateCcw, Trash2, CheckCircle, XCircle, Loader2, Lightbulb } from 'lucide-react';
 import { useRef, useEffect, useState, useCallback } from 'react';
-import Editor, { Monaco } from '@monaco-editor/react';
-import { Play, RotateCcw, Trash2, CheckCircle, XCircle, Loader2 } from 'lucide-react';
 
 import { Button } from '@/components/button';
 import type { ExecutionResult, ExecutionStatus, Language } from '@/lib/execution/types';
@@ -26,6 +26,8 @@ export interface CodeEditorProps {
   readOnly?: boolean;
   height?: number;
   theme?: 'vs-dark' | 'vs' | 'hc-black';
+  onHint?: () => void;
+  showHint?: boolean;
 }
 
 const DEFAULT_CODE: Record<Language, string> = {
@@ -56,6 +58,8 @@ export function CodeEditor({
   readOnly = false,
   height = 400,
   theme = 'vs-dark',
+  onHint,
+  showHint = false,
 }: CodeEditorProps) {
   const editorRef = useRef<Monaco | null>(null);
   const [isEditorReady, setIsEditorReady] = useState(false);
@@ -159,6 +163,19 @@ export function CodeEditor({
               <Play className="h-4 w-4" />
             )}
           </Button>
+
+          {showHint && onHint && (
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={onHint}
+              disabled={executionStatus === 'running' || readOnly}
+              title="Get a hint"
+              aria-label="Get a hint"
+            >
+              <Lightbulb className="h-4 w-4 text-amber-500" />
+            </Button>
+          )}
 
           <Button
             variant="outline"

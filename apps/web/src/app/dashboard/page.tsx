@@ -1,9 +1,9 @@
-import Link from 'next/link';
 import { Award, BookOpen, Code, Database, ArrowRight, CheckCircle, Clock } from 'lucide-react';
+import Link from 'next/link';
 import { Suspense } from 'react';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/card';
 import { Button } from '@/components/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/card';
 import { Navigation } from '@/components/navigation';
 import { createSupabaseServerClient } from '@/lib/server/supabase-server';
 
@@ -233,7 +233,7 @@ async function DashboardContent() {
   return (
     <div className="min-h-screen bg-background">
       <Navigation />
-      <main className="container mx-auto px-4 py-8">
+      <main id="main-content" className="container mx-auto px-4 py-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold mb-2">Welcome back, {displayName}</h1>
           <p className="text-muted-foreground">Continue your engineering journey</p>
@@ -345,9 +345,9 @@ async function DashboardContent() {
             <h2 className="text-xl font-bold mb-4">In Progress</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {courseProgress
-                .filter(cp => !cp.completed && cp.course?.[0])
+                .filter((cp: any) => !cp.completed && cp.course?.[0])
                 .slice(0, 6)
-                .map((cp) => (
+                .map((cp: any) => (
                   <Link
                     key={cp.course_id}
                     href={`/learning/${cp.course?.[0]?.path?.[0]?.domain?.[0]?.slug || ''}/${cp.course?.[0]?.slug}`}
@@ -382,14 +382,14 @@ async function DashboardContent() {
         )}
 
         {/* Completed Courses */}
-        {courseProgress.filter(cp => cp.completed).length > 0 && (
+        {courseProgress.filter((cp: any) => cp.completed).length > 0 && (
           <section className="mb-8">
             <h2 className="text-xl font-bold mb-4">Completed</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {courseProgress
-                .filter(cp => cp.completed)
+                .filter((cp: any) => cp.completed)
                 .slice(0, 6)
-                .map((cp) => (
+                .map((cp: any) => (
                   <Link
                     key={cp.course_id}
                     href={`/learning/${cp.course?.[0]?.path?.[0]?.domain?.[0]?.slug || ''}/${cp.course?.[0]?.slug}`}
@@ -430,7 +430,7 @@ async function DashboardContent() {
             <Card>
               <CardContent className="pt-6">
                 <ul className="space-y-3">
-                  {recentActivity.map((item, idx) => (
+                  {recentActivity.map((item: any, idx: number) => (
                     <li key={idx} className="flex items-center justify-between p-3 border rounded-lg">
                       <div className="flex items-center gap-3">
                         <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
@@ -468,7 +468,7 @@ async function DashboardContent() {
             <Card>
               <CardContent className="pt-6">
                 <div className="flex flex-wrap gap-4">
-                  {achievements.map((achievement, idx) => {
+                  {achievements.map((achievement: any, idx: number) => {
                     const achievementEmojis: Record<string, string> = {
                       'first-program': '💻',
                       'first-bug-fixed': '🐛',

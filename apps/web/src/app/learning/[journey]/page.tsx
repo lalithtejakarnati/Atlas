@@ -1,9 +1,9 @@
-import { notFound } from 'next/navigation';
-import Link from 'next/link';
 import { ChevronRight, BookOpen, Clock, CheckCircle } from 'lucide-react';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/card';
 import { Button } from '@/components/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/card';
 import { Navigation } from '@/components/navigation';
 import { createSupabaseServerClient } from '@/lib/server/supabase-server';
 
@@ -60,7 +60,7 @@ async function getJourneyData(journeySlug: string) {
     .eq('domain_id', domain.id)
     .order('created_at');
 
-  const filteredPaths = (paths || []).map(path => ({
+  const filteredPaths = (paths || []).map((path: any) => ({
     ...path,
     courses: (path.courses || []).filter((c: any) => c.published !== false),
   }));
@@ -92,10 +92,10 @@ export default async function JourneyPage({ params }: JourneyPageProps) {
   const { domain, paths } = journeyData;
 
   // Flatten all lesson IDs for progress check
-  const allLessonIds = paths.flatMap(path =>
-    path.courses.flatMap(course =>
-      course.modules.flatMap(module =>
-        module.lessons.map(lesson => lesson.id)
+  const allLessonIds = paths.flatMap((path: any) =>
+    path.courses.flatMap((course: any) =>
+      course.modules.flatMap((module: any) =>
+        module.lessons.map((lesson: any) => lesson.id)
       )
     )
   );
@@ -154,17 +154,17 @@ export default async function JourneyPage({ params }: JourneyPageProps) {
           </div>
         ) : (
           <div className="space-y-8">
-            {paths.map((path) => (
+            {paths.map((path: any) => (
               <section key={path.id}>
                 <h2 className="text-xl font-bold mb-4">{path.name}</h2>
                 <p className="text-muted-foreground mb-4">{path.description}</p>
 
                 <div className="space-y-4">
-                  {path.courses.map((course) => {
-                    const courseLessonIds = course.modules.flatMap(m =>
-                      m.lessons.map(l => l.id)
+                  {path.courses.map((course: any) => {
+                    const courseLessonIds = course.modules.flatMap((m: any) =>
+                      m.lessons.map((l: any) => l.id)
                     );
-                    const courseCompleted = courseLessonIds.filter(id => progressMap.get(id)).length;
+                    const courseCompleted = courseLessonIds.filter((id: any) => progressMap.get(id)).length;
                     const courseTotal = courseLessonIds.length;
                     const courseProgress = courseTotal > 0
                       ? Math.round((courseCompleted / courseTotal) * 100)
@@ -200,7 +200,7 @@ export default async function JourneyPage({ params }: JourneyPageProps) {
                           </CardHeader>
                           <CardContent>
                             <div className="flex flex-wrap gap-2">
-                              {course.modules.slice(0, 3).map((module) => (
+                              {course.modules.slice(0, 3).map((module: any) => (
                                 <span
                                   key={module.id}
                                   className="px-2 py-1 text-xs bg-muted rounded"

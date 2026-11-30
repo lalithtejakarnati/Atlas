@@ -5,8 +5,8 @@
 // Data schemas: reads/writes exercise_state table (created in migration 20261114051748_add_coding_exercises.sql)
 // User instruction: "Create API routes for exercise state CRUD. Implement appropriate RLS for learner exercise state."
 
-import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
+import { NextRequest, NextResponse } from 'next/server';
 
 import { createSupabaseServerClientForHandler } from '@/lib/server/supabase-server';
 

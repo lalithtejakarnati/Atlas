@@ -54,44 +54,44 @@ describe('Scoring Engine', () => {
   });
 
   describe('scoreMultipleChoice', () => {
-    it('should return correct for correct answer', () => {
+    it('should return correct for correct answer', async () => {
       const question = createQuestion();
       const answer = createAnswer({ answer: { selected_option_id: 'a' } });
 
-      const result = scoreQuestion(question, answer);
+      const result = await scoreQuestion(question, answer);
 
       expect(result.is_correct).toBe(true);
       expect(result.points_earned).toBe(1);
       expect(result.max_points).toBe(1);
     });
 
-    it('should return incorrect for wrong answer', () => {
+    it('should return incorrect for wrong answer', async () => {
       const question = createQuestion();
       const answer = createAnswer({ answer: { selected_option_id: 'b' } });
 
-      const result = scoreQuestion(question, answer);
+      const result = await scoreQuestion(question, answer);
 
       expect(result.is_correct).toBe(false);
       expect(result.points_earned).toBe(0);
       expect(result.max_points).toBe(1);
     });
 
-    it('should handle no answer selected', () => {
+    it('should handle no answer selected', async () => {
       const question = createQuestion();
       const answer = createAnswer({ answer: {} });
 
-      const result = scoreQuestion(question, answer);
+      const result = await scoreQuestion(question, answer);
 
       expect(result.is_correct).toBe(false);
       expect(result.points_earned).toBe(0);
       expect(result.feedback).toContain('No answer selected');
     });
 
-    it('should handle different point values', () => {
+    it('should handle different point values', async () => {
       const question = createQuestion({ points: 5 });
       const answer = createAnswer({ answer: { selected_option_id: 'a' } });
 
-      const result = scoreQuestion(question, answer);
+      const result = await scoreQuestion(question, answer);
 
       expect(result.points_earned).toBe(5);
       expect(result.max_points).toBe(5);
@@ -99,7 +99,7 @@ describe('Scoring Engine', () => {
   });
 
   describe('scoreMultipleSelect', () => {
-    it('should return correct when all correct options selected', () => {
+    it('should return correct when all correct options selected', async () => {
       const question = createQuestion({
         type: 'multiple_select',
         config: {
@@ -115,13 +115,13 @@ describe('Scoring Engine', () => {
       });
       const answer = createAnswer({ answer: { selected_option_ids: ['a', 'b'] } });
 
-      const result = scoreQuestion(question, answer);
+      const result = await scoreQuestion(question, answer);
 
       expect(result.is_correct).toBe(true);
       expect(result.points_earned).toBe(1);
     });
 
-    it('should return incorrect when missing correct options', () => {
+    it('should return incorrect when missing correct options', async () => {
       const question = createQuestion({
         type: 'multiple_select',
         config: {
@@ -137,13 +137,13 @@ describe('Scoring Engine', () => {
       });
       const answer = createAnswer({ answer: { selected_option_ids: ['a'] } });
 
-      const result = scoreQuestion(question, answer);
+      const result = await scoreQuestion(question, answer);
 
       expect(result.is_correct).toBe(false);
       expect(result.points_earned).toBe(0);
     });
 
-    it('should return incorrect when incorrect options selected', () => {
+    it('should return incorrect when incorrect options selected', async () => {
       const question = createQuestion({
         type: 'multiple_select',
         config: {
@@ -158,13 +158,13 @@ describe('Scoring Engine', () => {
       });
       const answer = createAnswer({ answer: { selected_option_ids: ['a', 'b'] } });
 
-      const result = scoreQuestion(question, answer);
+      const result = await scoreQuestion(question, answer);
 
       expect(result.is_correct).toBe(false);
       expect(result.points_earned).toBe(0);
     });
 
-    it('should give partial credit when enabled', () => {
+    it('should give partial credit when enabled', async () => {
       const question = createQuestion({
         type: 'multiple_select',
         points: 4,
@@ -181,13 +181,13 @@ describe('Scoring Engine', () => {
       });
       const answer = createAnswer({ answer: { selected_option_ids: ['a'] } }); // 1 correct, 0 incorrect
 
-      const result = scoreQuestion(question, answer);
+      const result = await scoreQuestion(question, answer);
 
       expect(result.points_earned).toBeGreaterThan(0);
       expect(result.points_earned).toBeLessThan(4);
     });
 
-    it('should enforce min_selections', () => {
+    it('should enforce min_selections', async () => {
       const question = createQuestion({
         type: 'multiple_select',
         config: {
@@ -200,14 +200,14 @@ describe('Scoring Engine', () => {
       });
       const answer = createAnswer({ answer: { selected_option_ids: ['a'] } });
 
-      const result = scoreQuestion(question, answer);
+      const result = await scoreQuestion(question, answer);
 
       expect(result.is_correct).toBe(false);
       expect(result.points_earned).toBe(0);
       expect(result.feedback).toContain('at least 2');
     });
 
-    it('should enforce max_selections', () => {
+    it('should enforce max_selections', async () => {
       const question = createQuestion({
         type: 'multiple_select',
         config: {
@@ -222,7 +222,7 @@ describe('Scoring Engine', () => {
       });
       const answer = createAnswer({ answer: { selected_option_ids: ['a', 'b', 'c'] } });
 
-      const result = scoreQuestion(question, answer);
+      const result = await scoreQuestion(question, answer);
 
       expect(result.is_correct).toBe(false);
       expect(result.points_earned).toBe(0);
@@ -231,53 +231,53 @@ describe('Scoring Engine', () => {
   });
 
   describe('scoreTrueFalse', () => {
-    it('should return correct for true answer when correct is true', () => {
+    it('should return correct for true answer when correct is true', async () => {
       const question = createQuestion({
         type: 'true_false',
         config: { correct_answer: true },
       });
       const answer = createAnswer({ answer: { value: true } });
 
-      const result = scoreQuestion(question, answer);
+      const result = await scoreQuestion(question, answer);
 
       expect(result.is_correct).toBe(true);
       expect(result.points_earned).toBe(1);
     });
 
-    it('should return correct for false answer when correct is false', () => {
+    it('should return correct for false answer when correct is false', async () => {
       const question = createQuestion({
         type: 'true_false',
         config: { correct_answer: false },
       });
       const answer = createAnswer({ answer: { value: false } });
 
-      const result = scoreQuestion(question, answer);
+      const result = await scoreQuestion(question, answer);
 
       expect(result.is_correct).toBe(true);
       expect(result.points_earned).toBe(1);
     });
 
-    it('should return incorrect for wrong answer', () => {
+    it('should return incorrect for wrong answer', async () => {
       const question = createQuestion({
         type: 'true_false',
         config: { correct_answer: true },
       });
       const answer = createAnswer({ answer: { value: false } });
 
-      const result = scoreQuestion(question, answer);
+      const result = await scoreQuestion(question, answer);
 
       expect(result.is_correct).toBe(false);
       expect(result.points_earned).toBe(0);
     });
 
-    it('should handle no answer', () => {
+    it('should handle no answer', async () => {
       const question = createQuestion({
         type: 'true_false',
         config: { correct_answer: true },
       });
       const answer = createAnswer({ answer: {} });
 
-      const result = scoreQuestion(question, answer);
+      const result = await scoreQuestion(question, answer);
 
       expect(result.is_correct).toBe(false);
       expect(result.points_earned).toBe(0);
@@ -286,7 +286,7 @@ describe('Scoring Engine', () => {
   });
 
   describe('scoreShortAnswer', () => {
-    it('should return correct for exact match', () => {
+    it('should return correct for exact match', async () => {
       const question = createQuestion({
         type: 'short_answer',
         config: {
@@ -298,13 +298,13 @@ describe('Scoring Engine', () => {
       });
       const answer = createAnswer({ answer: { text: 'hello world' } });
 
-      const result = scoreQuestion(question, answer);
+      const result = await scoreQuestion(question, answer);
 
       expect(result.is_correct).toBe(true);
       expect(result.points_earned).toBe(1);
     });
 
-    it('should return correct for case-insensitive match', () => {
+    it('should return correct for case-insensitive match', async () => {
       const question = createQuestion({
         type: 'short_answer',
         config: {
@@ -316,12 +316,12 @@ describe('Scoring Engine', () => {
       });
       const answer = createAnswer({ answer: { text: 'hello world' } });
 
-      const result = scoreQuestion(question, answer);
+      const result = await scoreQuestion(question, answer);
 
       expect(result.is_correct).toBe(true);
     });
 
-    it('should respect case sensitivity', () => {
+    it('should respect case sensitivity', async () => {
       const question = createQuestion({
         type: 'short_answer',
         config: {
@@ -333,12 +333,12 @@ describe('Scoring Engine', () => {
       });
       const answer = createAnswer({ answer: { text: 'hello world' } });
 
-      const result = scoreQuestion(question, answer);
+      const result = await scoreQuestion(question, answer);
 
       expect(result.is_correct).toBe(false);
     });
 
-    it('should accept alternative answers', () => {
+    it('should accept alternative answers', async () => {
       const question = createQuestion({
         type: 'short_answer',
         config: {
@@ -350,12 +350,12 @@ describe('Scoring Engine', () => {
       });
       const answer = createAnswer({ answer: { text: 'hi world' } });
 
-      const result = scoreQuestion(question, answer);
+      const result = await scoreQuestion(question, answer);
 
       expect(result.is_correct).toBe(true);
     });
 
-    it('should handle empty answer', () => {
+    it('should handle empty answer', async () => {
       const question = createQuestion({
         type: 'short_answer',
         config: {
@@ -367,14 +367,14 @@ describe('Scoring Engine', () => {
       });
       const answer = createAnswer({ answer: { text: '' } });
 
-      const result = scoreQuestion(question, answer);
+      const result = await scoreQuestion(question, answer);
 
       expect(result.is_correct).toBe(false);
       expect(result.points_earned).toBe(0);
       expect(result.feedback).toContain('No answer provided');
     });
 
-    it('should use fuzzy matching when enabled', () => {
+    it('should use fuzzy matching when enabled', async () => {
       const question = createQuestion({
         type: 'short_answer',
         config: {
@@ -387,81 +387,99 @@ describe('Scoring Engine', () => {
       // One character difference
       const answer = createAnswer({ answer: { text: 'helo world' } });
 
-      const result = scoreQuestion(question, answer);
+      const result = await scoreQuestion(question, answer);
 
       expect(result.is_correct).toBe(true);
     });
   });
 
   describe('scoreCodeQuestion', () => {
-    it('should return needs review for JavaScript', () => {
+    it('should return needs review for JavaScript', async () => {
       const question = createQuestion({
         type: 'code',
         config: {
           language: 'javascript',
           starter_code: '',
           solution: '',
-          test_cases: [],
+          test_cases: [{ input: 'test()', expected_output: 'result', hidden: false }],
         },
       });
       const answer = createAnswer({ answer: { code: 'console.log("hello")' } });
 
-      const result = scoreQuestion(question, answer);
+      const result = await scoreQuestion(question, answer);
 
       expect(result.is_correct).toBe(false);
       expect(result.points_earned).toBe(0);
       expect(result.feedback).toContain('review');
     });
 
-    it('should return needs review for TypeScript', () => {
+    it('should return needs review for TypeScript', async () => {
       const question = createQuestion({
         type: 'code',
         config: {
           language: 'typescript',
           starter_code: '',
           solution: '',
-          test_cases: [],
+          test_cases: [{ input: 'test()', expected_output: 'result', hidden: false }],
         },
       });
       const answer = createAnswer({ answer: { code: 'console.log("hello")' } });
 
-      const result = scoreQuestion(question, answer);
+      const result = await scoreQuestion(question, answer);
 
       expect(result.feedback).toContain('review');
     });
 
-    it('should return placeholder success for Python', () => {
+    it('should return success for Python with passing test cases', async () => {
       const question = createQuestion({
         type: 'code',
         config: {
           language: 'python',
           starter_code: '',
           solution: '',
-          test_cases: [],
+          test_cases: [{ input: '2 + 2', expected_output: '4', hidden: false }],
         },
       });
-      const answer = createAnswer({ answer: { code: 'print("hello")' } });
+      const answer = createAnswer({ answer: { code: 'print(2 + 2)' } });
 
-      const result = scoreQuestion(question, answer);
+      const result = await scoreQuestion(question, answer);
 
-      // Placeholder implementation returns success for auto-gradable languages
       expect(result.is_correct).toBe(true);
       expect(result.points_earned).toBe(1);
     });
 
-    it('should handle empty code', () => {
+    it('should return failure for Python with failing test cases', async () => {
       const question = createQuestion({
         type: 'code',
         config: {
           language: 'python',
           starter_code: '',
           solution: '',
-          test_cases: [],
+          test_cases: [{ input: '2 + 2', expected_output: '5', hidden: false }],
+        },
+      });
+      const answer = createAnswer({ answer: { code: 'print(2 + 2)' } });
+
+      const result = await scoreQuestion(question, answer);
+
+      expect(result.is_correct).toBe(false);
+      expect(result.points_earned).toBe(0);
+      expect(result.feedback).toContain('FAILED');
+    });
+
+    it('should handle empty code', async () => {
+      const question = createQuestion({
+        type: 'code',
+        config: {
+          language: 'python',
+          starter_code: '',
+          solution: '',
+          test_cases: [{ input: 'test()', expected_output: 'result', hidden: false }],
         },
       });
       const answer = createAnswer({ answer: { code: '' } });
 
-      const result = scoreQuestion(question, answer);
+      const result = await scoreQuestion(question, answer);
 
       expect(result.is_correct).toBe(false);
       expect(result.points_earned).toBe(0);
@@ -470,7 +488,7 @@ describe('Scoring Engine', () => {
   });
 
   describe('scoreAttempt', () => {
-    it('should calculate total score correctly', () => {
+    it('should calculate total score correctly', async () => {
       const questions: AssessmentQuestion[] = [
         createQuestion({ id: 'q1', points: 1 }),
         createQuestion({ id: 'q2', points: 2 }),
@@ -483,7 +501,7 @@ describe('Scoring Engine', () => {
         createAnswer({ question_id: 'q3', answer: { selected_option_id: 'a' } }), // correct
       ];
 
-      const result = scoreAttempt(questions, answers);
+      const result = await scoreAttempt(questions, answers);
 
       expect(result.total_points).toBe(6);
       expect(result.earned_points).toBe(4); // 1 + 0 + 3
@@ -491,7 +509,7 @@ describe('Scoring Engine', () => {
       expect(result.passed).toBe(false); // Below 70%
     });
 
-    it('should handle unanswered questions', () => {
+    it('should handle unanswered questions', async () => {
       const questions: AssessmentQuestion[] = [
         createQuestion({ id: 'q1', points: 1 }),
         createQuestion({ id: 'q2', points: 1 }),
@@ -502,15 +520,15 @@ describe('Scoring Engine', () => {
         // q2 not answered
       ];
 
-      const result = scoreAttempt(questions, answers);
+      const result = await scoreAttempt(questions, answers);
 
       expect(result.total_points).toBe(2);
       expect(result.earned_points).toBe(1);
       expect(result.score_percentage).toBe(50);
     });
 
-    it('should handle empty questions array', () => {
-      const result = scoreAttempt([], []);
+    it('should handle empty questions array', async () => {
+      const result = await scoreAttempt([], []);
 
       expect(result.total_points).toBe(0);
       expect(result.earned_points).toBe(0);

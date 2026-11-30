@@ -1,8 +1,8 @@
-import Link from 'next/link';
 import { Award, BookOpen, Code, Database, GitBranch, LayoutDashboard, Terminal, Users } from 'lucide-react';
+import Link from 'next/link';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/card';
 import { Button } from '@/components/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/card';
 import { Navigation } from '@/components/navigation';
 
 const domains = [
@@ -20,7 +20,7 @@ export default function ExplorePage() {
   return (
     <div className="min-h-screen bg-background">
       <Navigation />
-      <main className="container mx-auto px-4 py-8">
+      <main id="main-content" className="container mx-auto px-4 py-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold mb-2">Explore Technologies</h1>
           <p className="text-muted-foreground">Discover engineering domains and technologies to learn</p>

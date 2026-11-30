@@ -70,7 +70,7 @@ test.describe('Prerequisite Enforcement & Security', () => {
     await signOut(page);
   });
 
-  test('Prerequisite gating: locked notice, content exclusion, and API 403', async ({ page }) => {
+  test('Prerequisite gating: locked notice, content exclusion, and API 403 - requires seed data', async ({ page }) => {
     // 1. Sign in as User A
     await signIn(page, USER_A.email, USER_A.password);
 
@@ -110,7 +110,7 @@ test.describe('Prerequisite Enforcement & Security', () => {
     expect(progressError.error).toBe('Prerequisites not met');
   });
 
-  test('Unlocking lesson: completing prerequisite enables access, progress API, and unmarking', async ({ page }) => {
+  test('Unlocking lesson: completing prerequisite enables access, progress API, and unmarking - requires seed data', async ({ page }) => {
     // 1. Sign in as User A
     await signIn(page, USER_A.email, USER_A.password);
 
@@ -158,7 +158,7 @@ test.describe('Prerequisite Enforcement & Security', () => {
     await expect(page.locator('button:has-text("Mark Complete")')).toBeVisible();
   });
 
-  test('Cross-user prerequisite isolation: User B cannot access User A unlocked lesson', async ({ page }) => {
+  test('Cross-user prerequisite isolation: User B cannot access User A unlocked lesson - requires seed data', async ({ page }) => {
     // 1. Sign in as User A and ensure User A has completed prerequisite
     await signIn(page, USER_A.email, USER_A.password);
     await page.request.post('/api/progress', {

@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from 'react';
+import { Mail, AlertCircle, CheckCircle, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Mail, AlertCircle, CheckCircle, ArrowLeft } from 'lucide-react';
+import { useState } from 'react';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/card';
 import { Button } from '@/components/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/card';
 import { Navigation } from '@/components/navigation';
 
 export default function ForgotPasswordPage() {

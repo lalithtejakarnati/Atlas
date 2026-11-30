@@ -1,16 +1,22 @@
-import { notFound } from 'next/navigation';
-import Link from 'next/link';
-import { Suspense } from 'react';
-import { ChevronRight, ArrowLeft, ArrowRight, CheckCircle, BookOpen, Code2, Video, Image, HelpCircle, FileText, Zap, Lock, Unlock } from 'lucide-react';
-import DOMPurify from 'isomorphic-dompurify';
+export const dynamic = 'force-dynamic';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/card';
+import DOMPurify from 'isomorphic-dompurify';
+import { ChevronRight, ArrowLeft, ArrowRight, CheckCircle, BookOpen, Code2, Video, Image, HelpCircle, FileText, Zap, Lock, Unlock } from 'lucide-react';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { Suspense } from 'react';
+
 import { Button } from '@/components/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/card';
+import { FeedbackTriggerProvider } from '@/components/feedback/FeedbackWidget';
 import { Navigation } from '@/components/navigation';
+import { analytics } from '@/lib/analytics';
+import { createAdminClient } from '@/lib/server/supabase-admin';
 import { createSupabaseServerClient } from '@/lib/server/supabase-server';
 
-import { MarkCompleteButton } from './MarkCompleteButton';
+import { FeedbackWidgetWrapper } from './FeedbackWidgetWrapper';
 import { InteractiveExerciseWrapper } from './InteractiveExerciseWrapper';
+import { MarkCompleteButton } from './MarkCompleteButton';
 import { PrerequisiteLockNotice } from './PrerequisiteLockNotice';
 
 interface LessonPageProps {
@@ -250,10 +256,10 @@ interface CourseModules {
 }
 
 async function getLessonData(journeySlug: string, courseSlug: string, lessonSlug: string) {
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return null;
+  // Use admin client to bypass RLS for lesson/content_blocks (requires published=true or service_role)
+  const admin = await createAdminClient();
 
-  const { data: domain } = await supabase
+  const { data: domain } = await admin
     .from('domains')
     .select('id, name, slug')
     .eq('slug', journeySlug)
@@ -261,7 +267,7 @@ async function getLessonData(journeySlug: string, courseSlug: string, lessonSlug
 
   if (!domain) return null;
 
-  const { data: path } = await supabase
+  const { data: path } = await admin
     .from('learning_paths')
     .select('id, slug, name')
     .eq('domain_id', domain.id)
@@ -269,7 +275,7 @@ async function getLessonData(journeySlug: string, courseSlug: string, lessonSlug
 
   if (!path) return null;
 
-  const { data: course } = await supabase
+  const { data: course } = await admin
     .from('courses')
     .select('id, slug, name')
     .eq('path_id', path.id)
@@ -278,7 +284,7 @@ async function getLessonData(journeySlug: string, courseSlug: string, lessonSlug
 
   if (!course) return null;
 
-  const { data: lesson } = await supabase
+  const { data: lesson } = await admin
     .from('lessons')
     .select(`
       id,
@@ -286,6 +292,7 @@ async function getLessonData(journeySlug: string, courseSlug: string, lessonSlug
       title,
       description,
       position,
+      published,
       content_blocks:content_blocks (
         id,
         type,
@@ -322,7 +329,7 @@ async function getLessonData(journeySlug: string, courseSlug: string, lessonSlug
     .single();
 
   // Fetch prerequisites for this lesson
-  const { data: prerequisitesData } = await supabase
+  const { data: prerequisitesData } = await admin
     .from('lesson_prerequisites')
     .select(`
       prerequisite_lesson_id,
@@ -356,7 +363,7 @@ async function getUserProgress(userId: string, lessonId: string) {
   return progress;
 }
 
-async function getPrerequisiteCompletions(userId: string, prerequisiteIds: string[]) {
+async function getPrerequisiteCompletions(userId: string, prerequisiteIds: string[]): Promise<Set<string>> {
   if (prerequisiteIds.length === 0) return new Set<string>();
   const supabase = await createSupabaseServerClient();
   if (!supabase) return new Set<string>();
@@ -368,7 +375,7 @@ async function getPrerequisiteCompletions(userId: string, prerequisiteIds: strin
     .eq('completed', true)
     .in('lesson_id', prerequisiteIds);
 
-  return new Set((progress || []).map((p: { lesson_id: string }) => p['lesson_id']));
+  return new Set<string>((progress || []).map((p: { lesson_id: string }) => p['lesson_id']));
 }
 
 function getPrerequisitesStatus(
@@ -388,10 +395,10 @@ function getPrerequisitesStatus(
 }
 
 async function getLessonPrerequisites(lessonId: string): Promise<PrerequisiteLesson[]> {
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return [];
+  // Use admin client to bypass RLS for lessons (requires published=true or service_role)
+  const admin = await createAdminClient();
 
-  const { data } = await supabase
+  const { data } = await admin
     .from('lesson_prerequisites')
     .select(`
       prerequisite_lesson_id,
@@ -410,7 +417,6 @@ async function getLessonPrerequisites(lessonId: string): Promise<PrerequisiteLes
 }
 
 async function isLessonLockedForUser(
-  supabase: any,
   userId: string,
   lessonId: string
 ): Promise<boolean> {
@@ -527,9 +533,10 @@ export default async function LessonPage({ params }: LessonPageProps) {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <Navigation />
-      <main className="container mx-auto px-4 py-8">
+    <FeedbackTriggerProvider>
+      <div className="min-h-screen bg-background">
+        <Navigation />
+        <main className="container mx-auto px-4 py-8">
         {/* Breadcrumb */}
         <div className="mb-6">
           <nav className="flex items-center gap-2 text-sm text-muted-foreground mb-2" aria-label="Breadcrumb">
@@ -626,6 +633,14 @@ export default async function LessonPage({ params }: LessonPageProps) {
                     </CardContent>
                   </Card>
                 ))}
+
+                {/* Feedback Widget - appears after lesson content */}
+                {user && !hasIncompletePrerequisites && lesson.content_blocks.length > 0 && (
+                  <FeedbackWidgetWrapper
+                    contextType="lesson"
+                    contextId={lesson.id}
+                  />
+                )}
               </Suspense>
             )}
 
@@ -732,5 +747,6 @@ export default async function LessonPage({ params }: LessonPageProps) {
         </div>
       </main>
     </div>
-  );
+  </FeedbackTriggerProvider>
+);
 }

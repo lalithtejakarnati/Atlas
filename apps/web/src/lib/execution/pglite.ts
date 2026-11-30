@@ -116,7 +116,7 @@ async function initPGlite(): Promise<void> {
       pgliteInitPromise = null;
       pgliteLoading = false;
       console.error('[PGlite] Initialization failed:', error);
-      throw new Error(`Failed to initialize PGlite: ${error}`);
+      throw new Error(`Failed to initialize PGlite: ${error}`, { cause: error });
     }
   })();
 
@@ -245,10 +245,30 @@ export function getPGliteRuntime(): PGliteRuntime {
 }
 
 /**
- * Reset PGlite state (for testing)
+ * Reset PGlite state (for testing) - also deletes IndexedDB database
  */
-export function resetPGlite(): void {
+export async function resetPGlite(): Promise<void> {
   pgliteInstance = null;
   pgliteReady = false;
   pgliteInitPromise = null;
+  pgliteLoading = false;
+
+  // Delete IndexedDB database
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const request = indexedDB.deleteDatabase('atlas-coding-exercises');
+      request.onsuccess = () => resolve();
+      request.onerror = () => reject(request.error);
+      request.onblocked = () => resolve(); // Resolve anyway if blocked
+      // Timeout after 5 seconds
+      setTimeout(() => resolve(), 5000);
+    });
+  } catch (error) {
+    console.warn('[PGlite] Failed to delete IndexedDB:', error);
+  }
+}
+
+// Expose on window for E2E testing
+if (typeof window !== 'undefined') {
+  (window as any).__resetPGlite = resetPGlite;
 }

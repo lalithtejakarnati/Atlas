@@ -4,15 +4,16 @@
  * POST /api/competencies - Create competency (admin)
  */
 
-import { createServerClient } from '@/lib/server/supabase-server';
-import { createAdminClient } from '@/lib/server/supabase-admin';
-import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
+import { NextRequest, NextResponse } from 'next/server';
+
+import { createAdminClient } from '@/lib/server/supabase-admin';
+import { createServerClient } from '@/lib/server/supabase-server';
 
 export async function GET(request: NextRequest) {
   try {
     const cookieStore = await cookies();
-    const supabase = createServerClient(cookieStore);
+    const supabase = await createServerClient(cookieStore);
 
     // Get current user
     const {
@@ -65,7 +66,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const cookieStore = await cookies();
-    const supabase = createServerClient(cookieStore);
+    const supabase = await createServerClient(cookieStore);
 
     // Get current user
     const {
@@ -95,7 +96,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'domain_slug, code, and name are required' }, { status: 400 });
     }
 
-    const adminClient = createAdminClient();
+    const adminClient = await createAdminClient();
     const { data: competency, error } = await adminClient
       .from('competencies')
       .insert({

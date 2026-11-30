@@ -3,9 +3,10 @@
  * GET /api/users/[userId]/competencies - Get user's competency profile
  */
 
-import { createServerClient } from '@/lib/server/supabase-server';
-import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
+import { NextRequest, NextResponse } from 'next/server';
+
+import { createServerClient } from '@/lib/server/supabase-server';
 
 export async function GET(
   request: NextRequest,
@@ -13,7 +14,7 @@ export async function GET(
 ) {
   try {
     const cookieStore = await cookies();
-    const supabase = createServerClient(cookieStore);
+    const supabase = await createServerClient(cookieStore);
     const { userId } = await params;
 
     // Get current user
@@ -62,8 +63,8 @@ export async function GET(
     }
 
     // Fetch evidence for each competency
-    const competencyIds = (userCompetencies || []).map((uc) => uc.competency_id);
-    let evidenceMap: Record<string, any[]> = {};
+    const competencyIds = (userCompetencies || []).map((uc: any) => uc.competency_id);
+    const evidenceMap: Record<string, any[]> = {};
 
     if (competencyIds.length > 0) {
       const { data: evidence } = await supabase
@@ -78,11 +79,11 @@ export async function GET(
             assessments(title)
           )
         `)
-        .in('user_competency_id', (userCompetencies || []).map((uc) => uc.id));
+        .in('user_competency_id', (userCompetencies || []).map((uc: any) => uc.id));
 
       if (evidence) {
         for (const e of evidence) {
-          const userComp = (userCompetencies || []).find((uc) => uc.id === e.user_competency_id);
+          const userComp = (userCompetencies || []).find((uc: any) => uc.id === e.user_competency_id);
           if (userComp) {
             if (!evidenceMap[userComp.competency_id]) {
               evidenceMap[userComp.competency_id] = [];
@@ -94,7 +95,7 @@ export async function GET(
     }
 
     // Format response
-    const formattedCompetencies = (userCompetencies || []).map((uc) => ({
+    const formattedCompetencies = (userCompetencies || []).map((uc: any) => ({
       ...uc,
       competency: uc.competencies,
       domain_name: uc.competencies?.domains?.name || '',
@@ -103,10 +104,10 @@ export async function GET(
 
     // Calculate summary
     const total = formattedCompetencies.length;
-    const demonstrated = formattedCompetencies.filter((c) => c.status === 'demonstrated').length;
-    const developing = formattedCompetencies.filter((c) => c.status === 'developing').length;
-    const needsPractice = formattedCompetencies.filter((c) => c.status === 'needs-practice').length;
-    const notAssessed = formattedCompetencies.filter((c) => c.status === 'not-assessed').length;
+    const demonstrated = formattedCompetencies.filter((c: any) => c.status === 'demonstrated').length;
+    const developing = formattedCompetencies.filter((c: any) => c.status === 'developing').length;
+    const needsPractice = formattedCompetencies.filter((c: any) => c.status === 'needs-practice').length;
+    const notAssessed = formattedCompetencies.filter((c: any) => c.status === 'not-assessed').length;
 
     return NextResponse.json({
       user_id: userId,

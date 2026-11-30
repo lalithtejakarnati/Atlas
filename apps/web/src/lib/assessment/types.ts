@@ -35,6 +35,7 @@ export interface MultipleSelectConfig {
   }>;
   min_selections: number;
   max_selections: number;
+  shuffle: boolean;
 }
 
 export interface TrueFalseConfig {
@@ -126,6 +127,10 @@ export interface AssessmentAttempt {
   score: number | null;
   total_points: number | null;
   earned_points: number | null;
+  rubric_score?: number | null;
+  rubric_passed?: boolean | null;
+  rubric_evaluated_at?: string | null;
+  rubric_evaluated_by?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -178,6 +183,7 @@ export interface AssessmentRubricScore {
   level_achieved: string | null;
   score: number | null;
   evidence: string | null;
+  grader_id?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -294,6 +300,31 @@ export interface RubricScoreResult {
   level_achieved: string;
   score: number;
   max_score: number;
+  evidence: string;
+}
+
+export interface RubricScoreInput {
+  criterion_id: string;
+  criterion_name: string;
+  weight: number;
+  levels: Array<{
+    level: string;
+    label: string;
+    min_score: number;
+    max_score: number;
+    description: string;
+  }>;
+  selected_level: string;
+  evidence: string;
+}
+
+export interface RubricScoreOutput {
+  criterionId: string;
+  levelAchieved: string;
+  score: number;
+  maxPossibleScore: number;
+  weight: number;
+  weightedScore: number;
   evidence: string;
 }
 

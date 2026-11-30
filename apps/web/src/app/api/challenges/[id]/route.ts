@@ -5,8 +5,8 @@
 // Data schemas: reads challenges table, challenge_tests table, writes ExerciseConfig JSON response
 // User instruction: "Fetch exercise data from challenges table (linked to lesson)"
 
-import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
+import { NextRequest, NextResponse } from 'next/server';
 
 import { createSupabaseServerClientForHandler } from '@/lib/server/supabase-server';
 
@@ -114,25 +114,34 @@ export async function GET(
     }
 
     // Parse expected output for SQL (it's stored as JSON string in challenge_tests but Supabase may auto-parse JSONB)
-    function parseExpectedForSQL(expected: any): any[][] {
+    // Returns { rows: any[][], fields: string[] }
+    function parseExpectedForSQL(expected: any): { rows: any[][]; fields: string[] } {
       // If it's already an array (Supabase auto-parsed JSONB)
       if (Array.isArray(expected)) {
-        // Convert objects to arrays of values
-        return expected.map((row: any) => Object.values(row));
+        // Convert objects to arrays of values, preserving field order from first object
+        const fields = expected.length > 0 ? Object.keys(expected[0]) : [];
+        return {
+          rows: expected.map((row: any) => Object.values(row)),
+          fields,
+        };
       }
       // If it's a string, try to parse it
       if (typeof expected === 'string') {
         try {
           const parsed = JSON.parse(expected);
           if (Array.isArray(parsed)) {
-            return parsed.map((row: any) => Object.values(row));
+            const fields = parsed.length > 0 ? Object.keys(parsed[0]) : [];
+            return {
+              rows: parsed.map((row: any) => Object.values(row)),
+              fields,
+            };
           }
-          return parsed;
+          return { rows: [], fields: [] };
         } catch {
-          return [];
+          return { rows: [], fields: [] };
         }
       }
-      return [];
+      return { rows: [], fields: [] };
     }
 
     // Build exercise config
@@ -146,6 +155,40 @@ export async function GET(
     }
     const isSql = language === 'sql';
 
+    // Parse expected output for Python (extract stdout from {stdout: "..."} object)
+    function parseExpectedForPython(expected: any): string {
+      // If it's an object with stdout property (from JSONB test expected)
+      if (expected && typeof expected === 'object' && expected.stdout !== undefined) {
+        return expected.stdout;
+      }
+      // If it's a string, try to parse as JSON
+      if (typeof expected === 'string') {
+        try {
+          const parsed = JSON.parse(expected);
+          if (parsed && typeof parsed === 'object' && parsed.stdout !== undefined) {
+            return parsed.stdout;
+          }
+          return expected;
+        } catch {
+          return expected;
+        }
+      }
+      return String(expected || '');
+    }
+
+    const parsedExpected = isSql && tests?.length
+      ? tests.flatMap((t: any) => {
+          const parsed = parseExpectedForSQL(t.expected);
+          return parsed.rows;
+        })
+      : undefined;
+    const expectedFields = isSql && tests?.length
+      ? parseExpectedForSQL(tests[0].expected).fields
+      : undefined;
+    const expectedOutput = tests?.length
+      ? (isSql ? tests[0].expected : parseExpectedForPython(tests[0].expected))
+      : challenge.solution;
+
     const config = {
       id: challenge.id,
       title: challenge.title,
@@ -155,14 +198,15 @@ export async function GET(
       solution: challenge.solution,
       validation: {
         type: isSql ? 'sql_result' : 'output',
-        expectedOutput: tests?.length ? tests[0].expected : challenge.solution,
-        testCases: tests?.map((test) => ({
+        expectedOutput,
+        testCases: tests?.map((test: any) => ({
           name: test.description || 'Test case',
           input: test.input,
           expected: test.expected,
         })),
         // For SQL, parse the expected output from JSON string to actual row data
-        expectedRows: isSql && tests?.length ? tests.flatMap((t) => parseExpectedForSQL(t.expected)) : undefined,
+        expectedRows: parsedExpected,
+        expectedFields,
       },
     };
 

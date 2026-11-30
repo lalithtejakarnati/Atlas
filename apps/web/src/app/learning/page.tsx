@@ -1,8 +1,8 @@
-import Link from 'next/link';
 import { BookOpen, Code, Database, LayoutDashboard, GitBranch, Award, Users, Terminal } from 'lucide-react';
+import Link from 'next/link';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/card';
 import { Button } from '@/components/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/card';
 import { Navigation } from '@/components/navigation';
 
 // Static domain data - will be populated from database in full implementation
@@ -21,7 +21,7 @@ export default function LearningPage() {
   return (
     <div className="min-h-screen bg-background">
       <Navigation />
-      <main className="container mx-auto px-4 py-8">
+      <main id="main-content" className="container mx-auto px-4 py-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold mb-2">Learning Academy</h1>
           <p className="text-muted-foreground">Choose a domain to start your learning journey</p>

@@ -1,0 +1,92 @@
+# Dependabot configuration for automated dependency updates
+version: 2
+updates:
+  # JavaScript/TypeScript dependencies (apps/web)
+  - package-ecosystem: "npm"
+    directory: "/apps/web"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "UTC"
+    open-pull-requests-limit: 10
+    reviewers:
+      - "lalithtejakarnati"
+    assignees:
+      - "lalithtejakarnati"
+    labels:
+      - "dependencies"
+      - "npm"
+    commit-message:
+      prefix: "deps(web): "
+      include: "scope"
+    groups:
+      dev-dependencies:
+        patterns:
+          - "@types/*"
+          - "eslint*"
+          - "typescript*"
+          - "vitest*"
+          - "@playwright/*"
+          - "@testing-library/*"
+        update-types:
+          - "minor"
+          - "patch"
+      production-dependencies:
+        patterns:
+          - "next*"
+          - "react*"
+          - "@supabase/*"
+          - "@radix-ui/*"
+          - "@tanstack/*"
+          - "pyodide"
+          - "pglite"
+          - "mermaid"
+          - "katex"
+          - "dompurify"
+        update-types:
+          - "minor"
+          - "patch"
+
+  # JavaScript/TypeScript dependencies (packages)
+  - package-ecosystem: "npm"
+    directory: "/packages/shared-types"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "UTC"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "npm"
+      - "shared-types"
+
+  - package-ecosystem: "npm"
+    directory: "/packages/ui"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "UTC"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "npm"
+      - "ui"
+
+  # GitHub Actions dependencies
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "UTC"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "github-actions"
+    commit-message:
+      prefix: "ci: "
+      include: "scope"

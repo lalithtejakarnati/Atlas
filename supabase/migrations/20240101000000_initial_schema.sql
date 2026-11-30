@@ -7,6 +7,15 @@ create extension if not exists "uuid-ossp";
 -- Enable Row Level Security
 set row_security = on;
 
+-- Helper function to update updated_at column
+create or replace function update_updated_at_column()
+returns trigger language plpgsql as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
 -- Organizations table (for future multi-tenant support)
 create table organizations (
   id uuid primary key default uuid_generate_v4(),

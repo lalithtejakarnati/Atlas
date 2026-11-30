@@ -1,98 +1,171 @@
-import Link from 'next/link';
-import { Plus, Folder, Code, Database, Terminal } from 'lucide-react';
+/**
+ * Phase 8: Projects & Portfolio
+ * Projects Catalogue Page - /projects
+ * Server-side rendered with database integration
+ */
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/card';
-import { Button } from '@/components/button';
-import { Navigation } from '@/components/navigation';
+import { Metadata } from 'next';
+import { cookies } from 'next/headers';
 
-const projects = [
-  { id: '1', title: 'Personal Portfolio Website', domain: 'frontend', difficulty: 'beginner', status: 'in-progress', progress: 60 },
-  { id: '2', title: 'Task Manager API', domain: 'backend', difficulty: 'intermediate', status: 'not-started', progress: 0 },
-  { id: '3', title: 'E-commerce Database', domain: 'database', difficulty: 'intermediate', status: 'not-started', progress: 0 },
-];
+import { createServerClient } from '@/lib/server/supabase-server';
 
-export default function ProjectsPage() {
+import ProjectCatalogueClient from './ProjectCatalogueClient';
+
+export const metadata: Metadata = {
+  title: 'Projects | Atlas',
+  description: 'Browse hands-on engineering projects to build real-world skills',
+};
+
+interface ProjectCatalogueItem {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  domain: string;
+  difficulty: 'beginner' | 'intermediate' | 'advanced';
+  estimatedHours: number;
+  technologies: string[];
+  prerequisites: string[];
+  published: boolean;
+  status: string;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+  milestones: { id: string; title: string; required: boolean; position: number }[];
+  learnerProgress?: {
+    learnerProjectId: string;
+    status: string;
+    milestonesCompleted: number;
+    milestonesTotal: number;
+    milestoneProgress: number;
+    lastActivityAt: string;
+    submissionCount: number;
+  };
+}
+
+async function getProjects(): Promise<ProjectCatalogueItem[]> {
+  const cookieStore = await cookies();
+  const supabase = await createServerClient(cookieStore);
+
+  const { data: { user } } = await supabase.auth.getUser();
+  const isAdminOrInstructor = user ? await checkAdminOrInstructor(supabase, user.id) : false;
+
+  let query = supabase
+    .from('projects')
+    .select(`
+      id,
+      slug,
+      title,
+      description,
+      domain_slug,
+      difficulty,
+      estimated_hours,
+      technologies,
+      prerequisites,
+      published,
+      status,
+      created_by,
+      created_at,
+      updated_at,
+      project_milestones!project_id (id, title, required, position)
+    `);
+
+  if (!isAdminOrInstructor) {
+    query = query.eq('published', true).eq('status', 'published');
+  }
+
+  query = query.order('created_at', { ascending: false });
+
+  const { data: projects, error } = await query;
+
+  if (error) {
+    console.error('Error fetching projects:', error);
+    return [];
+  }
+
+  // Get learner progress for authenticated users
+  const learnerProgressMap: Record<string, any> = {};
+  if (user) {
+    const projectIds = projects?.map((p: any) => p.id) || [];
+    if (projectIds.length > 0) {
+      const { data: learnerProjects } = await supabase
+        .from('learner_projects')
+        .select(`
+          id,
+          project_id,
+          status,
+          started_at,
+          last_activity_at,
+          submission_count
+        `)
+        .eq('user_id', user.id)
+        .in('project_id', projectIds);
+
+      if (learnerProjects) {
+        for (const lp of learnerProjects) {
+          const { data: userMilestones } = await supabase
+            .from('project_milestones')
+            .select('id, completed')
+            .eq('project_id', lp.project_id)
+            .eq('user_id', user.id);
+
+          const projectMilestones = projects?.find((p: any) => p.id === lp.project_id)?.project_milestones || [];
+          const requiredMilestones = projectMilestones.filter((m: any) => m.required);
+          const completedRequired = userMilestones?.filter((m: any) => m.completed && requiredMilestones.some((rm: any) => rm.id === m.id)).length || 0;
+          const totalRequired = requiredMilestones.length;
+
+          learnerProgressMap[lp.project_id] = {
+            learnerProjectId: lp.id,
+            status: lp.status,
+            milestonesCompleted: completedRequired,
+            milestonesTotal: totalRequired,
+            milestoneProgress: totalRequired > 0 ? Math.round((completedRequired / totalRequired) * 100) : 0,
+            lastActivityAt: lp.last_activity_at,
+            submissionCount: lp.submission_count,
+          };
+        }
+      }
+    }
+  }
+
+  return (projects || []).map((project: any) => ({
+    id: project.id,
+    slug: project.slug,
+    title: project.title,
+    description: project.description,
+    domain: project.domain_slug,
+    difficulty: project.difficulty,
+    estimatedHours: project.estimated_hours,
+    technologies: project.technologies || [],
+    prerequisites: project.prerequisites || [],
+    published: project.published,
+    status: project.status,
+    createdBy: project.created_by,
+    createdAt: project.created_at,
+    updatedAt: project.updated_at,
+    milestones: project.project_milestones?.map((m: any) => ({
+      id: m.id,
+      title: m.title,
+      required: m.required,
+      position: m.position,
+    })) || [],
+    learnerProgress: learnerProgressMap[project.id],
+  }));
+}
+
+async function checkAdminOrInstructor(supabase: any, userId: string): Promise<boolean> {
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('role')
+    .eq('id', userId)
+    .single();
+  return profile?.role === 'admin' || profile?.role === 'instructor';
+}
+
+export default async function ProjectsPage() {
+  const projects = await getProjects();
+
   return (
-    <div className="min-h-screen bg-background">
-      <Navigation />
-      <main className="container mx-auto px-4 py-8">
-        <div className="mb-8 flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold mb-2">Project Studio</h1>
-            <p className="text-muted-foreground">Build real applications and demonstrate your skills</p>
-          </div>
-          <Link href="/workspace">
-            <Button>
-              <Plus className="h-4 w-4 mr-2" />
-              New Project
-            </Button>
-          </Link>
-        </div>
-
-        {/* Guided Projects */}
-        <section className="mb-8">
-          <h2 className="text-xl font-bold mb-4">Guided Projects</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {projects.map((project) => (
-              <Card key={project.id} className="hover:shadow-lg transition-shadow">
-                <CardHeader>
-                  <div className="flex items-center justify-between">
-                    {project.domain === 'frontend' && <Code className="h-8 w-8 text-primary" />}
-                    {project.domain === 'backend' && <Terminal className="h-8 w-8 text-primary" />}
-                    {project.domain === 'database' && <Database className="h-8 w-8 text-primary" />}
-                    <span className={`text-xs px-2 py-1 rounded-full ${
-                      project.difficulty === 'beginner' ? 'bg-green-500/10 text-green-500' :
-                      project.difficulty === 'intermediate' ? 'bg-yellow-500/10 text-yellow-500' :
-                      'bg-red-500/10 text-red-500'
-                    }`}>
-                      {project.difficulty}
-                    </span>
-                  </div>
-                  <CardTitle className="mt-2">{project.title}</CardTitle>
-                  <CardDescription>Domain: {project.domain}</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {project.progress > 0 ? (
-                    <div>
-                      <div className="w-full bg-background rounded-full h-2 mb-2">
-                        <div className="bg-primary h-2 rounded-full" style={{ width: `${project.progress}%` }}></div>
-                      </div>
-                      <p className="text-sm text-muted-foreground">{project.progress}% complete</p>
-                    </div>
-                  ) : (
-                    <p className="text-sm text-muted-foreground">Not started</p>
-                  )}
-                  <div className="mt-4">
-                    <Link href={`/projects/${project.id}`}>
-                      <Button variant="outline" size="sm" className="w-full">
-                        {project.progress > 0 ? 'Continue' : 'Start'}
-                      </Button>
-                    </Link>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </section>
-
-        {/* Free Build Projects */}
-        <section>
-          <h2 className="text-xl font-bold mb-4">Free Build Projects</h2>
-          <Card className="border-dashed">
-            <CardContent className="text-center py-12">
-              <Folder className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <h3 className="font-semibold mb-2">Create your own project</h3>
-              <p className="text-muted-foreground mb-4">Build something from scratch without guided instructions</p>
-              <Link href="/workspace">
-                <Button>
-                  <Plus className="h-4 w-4 mr-2" />
-                  Start Free Build
-                </Button>
-              </Link>
-            </CardContent>
-          </Card>
-        </section>
-      </main>
-    </div>
+    <ProjectCatalogueClient initialProjects={projects} />
   );
 }

@@ -1,10 +1,10 @@
 "use client";
 
-import Link from 'next/link';
 import { AlertTriangle, Settings } from 'lucide-react';
+import Link from 'next/link';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/card';
 import { Button } from '@/components/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/card';
 import { Navigation } from '@/components/navigation';
 
 export default function ConfigErrorPage() {

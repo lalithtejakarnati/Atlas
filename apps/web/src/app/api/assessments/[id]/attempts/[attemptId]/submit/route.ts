@@ -3,10 +3,11 @@
  * POST /api/assessments/[id]/attempts/[attemptId]/submit - Submit attempt
  */
 
-import { createServerClient } from '@/lib/server/supabase-server';
-import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
+import { NextRequest, NextResponse } from 'next/server';
+
 import { createAssessmentEngine } from '@/lib/assessment/engine';
+import { createServerClient } from '@/lib/server/supabase-server';
 
 export async function POST(
   request: NextRequest,
@@ -14,7 +15,7 @@ export async function POST(
 ) {
   try {
     const cookieStore = await cookies();
-    const supabase = createServerClient(cookieStore);
+    const supabase = await createServerClient(cookieStore);
     const { attemptId } = await params;
 
     // Get current user

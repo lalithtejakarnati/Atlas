@@ -64,7 +64,7 @@ async function initPyodideInternal(): Promise<void> {
       pyodideReady = true;
     } catch (error) {
       pyodideInitPromise = null;
-      throw new Error(`Failed to initialize Pyodide: ${error}`);
+      throw new Error(`Failed to initialize Pyodide: ${error}`, { cause: error });
     }
   })();
 

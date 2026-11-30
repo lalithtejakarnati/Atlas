@@ -6,6 +6,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+
 import { AssessmentCard } from '@/components/assessment/AssessmentCard';
 import { AssessmentCatalogItem } from '@/lib/assessment/types';
 
@@ -82,7 +83,7 @@ export default function AssessmentsPage({ searchParams }: AssessmentsPageProps) 
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div id="main-content" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900">Assessments</h1>
@@ -106,16 +107,20 @@ export default function AssessmentsPage({ searchParams }: AssessmentsPageProps) 
               />
             </div>
 
-            <select
-              value={filters.type}
-              onChange={(e) => handleFilterChange('type', e.target.value)}
-              className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            >
-              <option value="">All Types</option>
-              <option value="formative">Formative</option>
-              <option value="summative">Summative</option>
-              <option value="practice">Practice</option>
-            </select>
+            <div className="flex-1 sm:w-48">
+              <label htmlFor="type-filter" className="sr-only">Filter by assessment type</label>
+              <select
+                id="type-filter"
+                value={filters.type}
+                onChange={(e) => handleFilterChange('type', e.target.value)}
+                className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent w-full"
+              >
+                <option value="">All Types</option>
+                <option value="formative">Formative</option>
+                <option value="summative">Summative</option>
+                <option value="practice">Practice</option>
+              </select>
+            </div>
           </div>
         </div>
 

@@ -5,9 +5,10 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useState, useEffect } from 'react';
+
 import { UserCompetency, Competency, UserCompetencyEvidence } from '@/lib/assessment/types';
 
 interface CompetencyDetailPageProps {

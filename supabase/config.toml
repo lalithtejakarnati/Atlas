@@ -19,5 +19,5 @@ enabled = true
 enabled = true
 
 [seed]
-enabled = true
+enabled = false
 file = "supabase/seed/seed.sql"

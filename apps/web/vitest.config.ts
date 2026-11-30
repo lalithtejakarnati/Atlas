@@ -13,6 +13,9 @@ export default defineConfig({
       '@': new URL('./src', import.meta.url).pathname,
       '@/components': new URL('./src/components', import.meta.url).pathname,
       '@/lib': new URL('./src/lib', import.meta.url).pathname,
+      '@whisper-cpp/wasm': new URL('./src/test/__mocks__/whisper-cpp-wasm.ts', import.meta.url).pathname,
+      'piper-tts-wasm': new URL('./src/test/__mocks__/piper-tts-wasm.ts', import.meta.url).pathname,
+      'kokoro-tts-wasm': new URL('./src/test/__mocks__/kokoro-tts-wasm.ts', import.meta.url).pathname,
     },
     coverage: {
       provider: 'v8',

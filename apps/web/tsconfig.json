@@ -46,6 +46,7 @@
     "**/*.test.tsx",
     "playwright.config.ts",
     "vitest.config.ts",
-    "src/test/**"
+    "src/test/**",
+    "../../packages/**"
   ]
 }

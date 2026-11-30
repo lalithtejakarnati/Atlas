@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, useEffect } from 'react';
-import Link from 'next/link';
 import { Award, Bug, Clock, Code, Database, Play, Star } from 'lucide-react';
+import Link from 'next/link';
+import { useState, useEffect } from 'react';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/card';
 import { Button } from '@/components/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/card';
 import { Navigation } from '@/components/navigation';
 import { useAuth } from '@/contexts/auth-context';
 
@@ -67,7 +67,7 @@ export default function ChallengesPage() {
   return (
     <div className="min-h-screen bg-background">
       <Navigation />
-      <main className="container mx-auto px-4 py-8">
+      <main id="main-content" className="container mx-auto px-4 py-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold mb-2">Practice Arena</h1>
           <p className="text-muted-foreground">

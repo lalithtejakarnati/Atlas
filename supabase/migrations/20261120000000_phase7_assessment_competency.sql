@@ -199,6 +199,16 @@ create table if not exists competencies (
 create index if not exists idx_competencies_domain on competencies(domain_slug);
 
 -- =====================================================================
+-- SEED DOMAINS (required for competency foreign keys)
+-- =====================================================================
+
+insert into domains (slug, name, description, icon) values
+  ('frontend', 'Frontend Development', 'Client-side web development including HTML, CSS, JavaScript, and modern frameworks', 'monitor'),
+  ('backend', 'Backend Development', 'Server-side development including APIs, databases, and server infrastructure', 'server'),
+  ('database', 'Database Engineering', 'Database design, optimization, and data engineering', 'database')
+on conflict (slug) do nothing;
+
+-- =====================================================================
 -- 10. COMPETENCY EVIDENCE (Assessment -> Competency Mappings)
 -- =====================================================================
 
@@ -483,6 +493,7 @@ declare
   v_evidence_count integer := 0;
   v_last_assessed timestamp with time zone;
   v_status user_competency_status;
+  v_evidence record;
 begin
   -- Get all evidence mappings for this competency
   for v_evidence in (
@@ -709,10 +720,9 @@ begin
       NEW.status,
       array_agg(uce.notes),
       NEW.updated_at
-    from user_competencies NEW
-    join competencies c on c.id = NEW.competency_id
+    from competencies c
     left join user_competency_evidence uce on uce.user_competency_id = NEW.id
-    where NEW.user_id = NEW.user_id and NEW.competency_id = NEW.competency_id
+    where c.id = NEW.competency_id
     group by NEW.user_id, c.domain_slug, NEW.status, NEW.updated_at
     on conflict (user_id, domain_slug) do update set
       competency = EXCLUDED.competency,

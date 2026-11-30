@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<suppressions>
+  <!-- Suppress false positives for development dependencies -->
+  <suppress>
+    <notes><![CDATA[Development dependency - not in production bundle]]></notes>
+    <packageUrl>[pkg:npm/@types/node@*]</packageUrl>
+    <cve>CVE-2024-22019</cve>
+  </suppress>
+  <suppress>
+    <notes><![CDATA[Development dependency - not in production bundle]]></notes>
+    <packageUrl>[pkg:npm/typescript@*]</packageUrl>
+    <cve>CVE-2024-22019</cve>
+  </suppress>
+  <suppress>
+    <notes><![CDATA[Development dependency - not in production bundle]]></notes>
+    <packageUrl>[pkg:npm/eslint@*]</packageUrl>
+    <cve>CVE-2024-22019</cve>
+  </suppress>
+  <suppress>
+    <notes><![CDATA[Development dependency - not in production bundle]]></notes>
+    <packageUrl>[pkg:npm/vitest@*]</packageUrl>
+    <cve>CVE-2024-22019</cve>
+  </suppress>
+  <suppress>
+    <notes><![CDATA[Development dependency - not in production bundle]]></notes>
+    <packageUrl>[pkg:npm/playwright@*]</packageUrl>
+    <cve>CVE-2024-22019</cve>
+  </suppress>
+  <suppress>
+    <notes><![CDATA[Test dependency - not in production bundle]]></notes>
+    <packageUrl>[pkg:npm/@testing-library/jest-dom@*]</packageUrl>
+    <cve>CVE-2024-22019</cve>
+  </suppress>
+  <suppress>
+    <notes><![CDATA[Test dependency - not in production bundle]]></notes>
+    <packageUrl>[pkg:npm/@testing-library/react@*]</packageUrl>
+    <cve>CVE-2024-22019</cve>
+  </suppress>
+  <suppress>
+    <notes><![CDATA[Build tool - not in production bundle]]></notes>
+    <packageUrl>[pkg:npm/vite@*]</packageUrl>
+    <cve>CVE-2024-22019</cve>
+  </suppress>
+</suppressions>

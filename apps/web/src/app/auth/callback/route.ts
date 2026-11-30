@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(`${origin}/auth/signin?error=config_missing`);
     }
 
-    let supabaseResponse = NextResponse.next({
+    const supabaseResponse = NextResponse.next({
       request: {
         headers: request.headers,
       },

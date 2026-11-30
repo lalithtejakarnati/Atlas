@@ -71,9 +71,14 @@ test.describe('Coding Exercise - Python', () => {
   test.setTimeout(120000);
 
   test('Python exercise: load, run, validate', async ({ page }) => {
+    // Listen for console messages from the beginning
+    page.on('console', msg => console.log('[BROWSER CONSOLE]', msg.type(), msg.text()));
+    page.on('pageerror', err => console.log('[BROWSER ERROR]', err.message));
+
     // Navigate to the lesson with Python exercise
     await page.goto('/learning/backend/python-basics/functions');
     await page.waitForLoadState('networkidle');
+    console.log('[TEST] URL after goto:', page.url());
     await expect(page.locator('h1')).toContainText('Functions');
 
     // Find the interactive exercise (coding exercise)
@@ -82,6 +87,7 @@ test.describe('Coding Exercise - Python', () => {
 
     // Wait for editor to load
     await page.waitForSelector('.monaco-editor', { timeout: 15000 });
+    console.log('[TEST] URL after editor load:', page.url());
 
     // Set solution code via Monaco API
     await page.evaluate(() => {
@@ -98,7 +104,14 @@ test.describe('Coding Exercise - Python', () => {
     // Click Run button
     const runButton = page.locator('button[aria-label="Run code"]').first();
     await expect(runButton).toBeVisible();
+
     await runButton.click();
+    console.log('[TEST] URL after run click:', page.url());
+
+    // Wait a bit and check page content
+    await page.waitForTimeout(5000);
+    const contentAfterClick = await page.locator('body').textContent();
+    console.log('[TEST] Page content after run click (first 1000 chars):', contentAfterClick?.substring(0, 1000));
 
     // Wait for execution to complete
     await page.waitForSelector('text=Execution succeeded', { timeout: 60000 });
@@ -121,9 +134,20 @@ test.describe('Coding Exercise - Python', () => {
 test.describe('Coding Exercise - SQL', () => {
   test.beforeEach(async ({ page }) => {
     await signIn(page, USER_A.email, USER_A.password);
-    // Reset PGlite state to ensure clean database
+    // Reset PGlite IndexedDB so each test starts from a clean database
+    await page.evaluate(() => new Promise<void>((resolve) => {
+      const request = indexedDB.deleteDatabase('atlas-coding-exercises');
+      request.onsuccess = () => resolve();
+      request.onerror = () => resolve();
+      request.onblocked = () => resolve();
+      setTimeout(() => resolve(), 5000);
+    }));
+    // Also reset PGlite in-memory state
     await page.evaluate(() => {
-      (window as any).PGlite = null;
+      if ((window as any).__resetPGlite) {
+        return (window as any).__resetPGlite();
+      }
+      return Promise.resolve();
     });
     // Also clear any cached exercise state in localStorage
     await page.evaluate(() => {
@@ -143,6 +167,12 @@ test.describe('Coding Exercise - SQL', () => {
     // Navigate to the lesson with SQL exercise
     await page.goto('/learning/database/sql-foundations/select-statement');
     await page.waitForLoadState('networkidle');
+
+    // Debug: check current URL and page content
+    console.log('[TEST] Current URL:', page.url());
+    const bodyText = await page.locator('body').textContent();
+    console.log('[TEST] Body text (first 2000):', bodyText?.substring(0, 2000));
+
     await expect(page.locator('h1')).toContainText('SELECT Statement');
 
     // Find the interactive exercise
@@ -172,14 +202,24 @@ test.describe('Coding Exercise - SQL', () => {
     // Wait for execution to complete - now validation passes with correct message
     await page.waitForSelector('text=Execution succeeded', { timeout: 60000 });
 
+    // Debug: check validation result details
+    await page.waitForTimeout(2000);
+    const detailsButton = page.locator('text=Details').first();
+    if (await detailsButton.isVisible({ timeout: 5000 })) {
+      await detailsButton.click();
+      await page.waitForTimeout(500);
+      const detailsContent = await page.locator('body').textContent();
+      console.log('[TEST] Details content:', detailsContent?.substring(0, 3000));
+    }
+
     // Check validation passed (the validation message when correct)
     await expect(page.locator('text=Query result matches expected output!')).toBeVisible({ timeout: 60000 });
 
     // Wait for exercise state to be saved and Solved badge to appear
     await expect(page.locator('text=Solved')).toBeVisible({ timeout: 30000 });
 
-    // Verify exercise state via API request for the real challenge ID
-    const stateRes = await page.request.get('/api/exercise-state?challenge_id=34fa60a1-f54d-4cac-a3dc-e0b79b44f025');
+    // Verify exercise state via API request for the real challenge ID (Basic SELECT Query)
+    const stateRes = await page.request.get('/api/exercise-state?challenge_id=31668f01-0d39-4773-903a-2825d17f9542');
     expect(stateRes.status()).toBe(200);
     const stateData = await stateRes.json();
     expect(stateData.state?.solved).toBe(true);

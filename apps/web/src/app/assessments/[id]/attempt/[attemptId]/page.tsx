@@ -5,8 +5,11 @@
 
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useState, useEffect, useCallback, useRef } from 'react';
+
+import { AttemptTimer } from '@/components/assessment/AttemptTimer';
+import { QuestionRenderer } from '@/components/assessment/QuestionRenderer';
 import {
   Assessment,
   AssessmentSection,
@@ -14,8 +17,6 @@ import {
   AssessmentAttempt,
   TimingInfo,
 } from '@/lib/assessment/types';
-import { QuestionRenderer } from '@/components/assessment/QuestionRenderer';
-import { AttemptTimer } from '@/components/assessment/AttemptTimer';
 
 interface AttemptPageProps {
   params: Promise<{ id: string; attemptId: string }>;
@@ -229,8 +230,10 @@ export default function AttemptPage({ params }: AttemptPageProps) {
             </div>
 
             <AttemptTimer
-              initialTimeRemaining={timing.time_remaining_seconds}
-              timeLimit={timing.time_limit_seconds}
+              initialTimeRemaining={timing.time_remaining_seconds ?? 0}
+              timeLimit={timing.time_limit_seconds ?? undefined}
+              assessmentId={assessment.id}
+              attemptId={attempt.id}
               onTimeExpire={handleTimerExpire}
             />
           </div>

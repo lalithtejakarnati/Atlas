@@ -6,14 +6,17 @@ dotenv.config({ path: '.env.local' });
 
 export default defineConfig({
   testDir: './e2e/tests',
-  fullyParallel: true,
+  fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
-  reporter: 'html',
+  workers: 1,
+  reporter: 'line',
   use: {
     baseURL: "http://localhost:3000",
     trace: 'on-first-retry',
+    env: {
+      PLAYWRIGHT_TEST: 'true',
+    },
   },
   projects: [
     {
@@ -24,16 +27,4 @@ export default defineConfig({
       },
     },
   ],
-  webServer: {
-    command: 'pnpm dev',
-    url: "http://localhost:3000",
-    reuseExistingServer: true,
-    env: {
-      NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY!,
-      NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL!,
-      NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL!,
-    },
-  },
 });

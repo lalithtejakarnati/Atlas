@@ -7,8 +7,6 @@
 
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { useRouter } from 'next/navigation';
 import {
   Play,
   RotateCcw,
@@ -21,13 +19,16 @@ import {
   Database,
   Terminal,
 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { useState, useEffect, useCallback, useRef } from 'react';
 
 import { Button } from '@/components/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/card';
 import { CodeEditor } from '@/components/code-editor';
-import { validatePython, validateSQL } from '@/lib/validation';
+import { analytics } from '@/lib/analytics';
 import { runPython, query, exec, isPyodideReady, isPGliteReady, isPGliteLoading, initPyodide } from '@/lib/execution';
 import type { ExerciseConfig, ExerciseState, ValidationResult, ExecutionResult, ExecutionStatus, Language } from '@/lib/execution/types';
+import { validatePython, validateSQL } from '@/lib/validation';
 
 export interface CodingExerciseProps {
   challengeId: string;
@@ -77,12 +78,21 @@ export function CodingExercise({ challengeId, lessonId, userId, onExerciseComple
       const data = await response.json();
       console.log('[CodingExercise] fetchConfig data:', JSON.stringify(data, null, 2));
       setConfig(data);
+      // Track exercise_started
+      if (data.starterCode) {
+        analytics.trackExerciseStarted(
+          challengeId,
+          data.language === 'python' ? 'coding' : data.language === 'sql' ? 'sql' : 'coding',
+          lessonId,
+          data.starterCode.length
+        );
+      }
     } catch (error) {
       setConfigError(error instanceof Error ? error.message : 'Unknown error');
     } finally {
       setConfigLoading(false);
     }
-  }, [challengeId]);
+  }, [challengeId, lessonId]);
 
   // Fetch user exercise state
   const fetchState = useCallback(async () => {
@@ -103,12 +113,16 @@ export function CodingExercise({ challengeId, lessonId, userId, onExerciseComple
   }, [challengeId]);
 
   // Save exercise state
+  // Called by: handleRun (line 345) when validation passes, debouncedSave (line 158) for auto-save
+  // Reads: ExerciseState schema from '@/lib/execution/types'
+  // Writes: exercise_state table via /api/exercise-state POST
   const saveState = useCallback(async (code: string, updates: Partial<ExerciseState> = {}) => {
     setIsSaving(true);
     setSaveError(null);
 
     try {
       // API expects snake_case for database columns
+      console.log('[CodingExercise] saveState called with:', { challengeId, code: code.substring(0, 50), updates });
       const response = await fetch('/api/exercise-state', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -123,17 +137,22 @@ export function CodingExercise({ challengeId, lessonId, userId, onExerciseComple
         credentials: 'include',
       });
 
+      console.log('[CodingExercise] saveState response status:', response.status);
       if (!response.ok) {
         const errorData = await response.json();
+        console.error('[CodingExercise] saveState error response:', errorData);
         throw new Error(errorData.error || 'Failed to save exercise state');
       }
 
       const data = await response.json();
+      console.log('[CodingExercise] saveState success, data:', data);
       setExerciseState(data.state);
+      return true;
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : 'Failed to save';
       console.error('[CodingExercise] saveState error:', errorMsg);
       setSaveError(errorMsg);
+      throw error; // Re-throw so caller knows save failed
     } finally {
       setIsSaving(false);
     }
@@ -145,9 +164,12 @@ export function CodingExercise({ challengeId, lessonId, userId, onExerciseComple
       clearTimeout(saveTimerRef.current);
     }
     saveTimerRef.current = setTimeout(() => {
-      saveState(code);
+      // Only auto-save non-solved state; don't overwrite solved=true
+      if (!exerciseState?.solved) {
+        saveState(code);
+      }
     }, 1000);
-  }, [saveState]);
+  }, [saveState, exerciseState?.solved]);
 
   // Initialize runtimes
   useEffect(() => {
@@ -214,6 +236,12 @@ export function CodingExercise({ challengeId, lessonId, userId, onExerciseComple
     const code = sourceCodeRef.current || sourceCode;
     if (!config || !code.trim()) return;
 
+    const executionStartTime = Date.now();
+    // Track code_execution_started
+    if (config.language === 'python' || config.language === 'sql') {
+      analytics.trackCodeExecutionStarted(challengeId, config.language, code.length);
+    }
+
     setExecutionStatus('running');
     setExecutionResult(null);
     setValidationResult(null);
@@ -270,7 +298,27 @@ export function CodingExercise({ challengeId, lessonId, userId, onExerciseComple
       }
 
       setExecutionResult(result);
+      const executionTimeMs = Date.now() - executionStartTime;
       setExecutionStatus(result.status === 'success' ? 'success' : 'error');
+
+      // Track code execution result
+      if (config.language === 'python') {
+        if (result.status === 'success') {
+          analytics.trackCodeExecutionSucceeded(challengeId, 'python', executionTimeMs, result.stdout?.length || 0);
+        } else {
+          const errorType = result.stderr?.includes('SyntaxError') ? 'syntax' :
+                           result.stderr?.includes('Timeout') ? 'timeout' : 'runtime';
+          analytics.trackCodeExecutionFailed(challengeId, 'python', executionTimeMs, errorType, result.stderr || result.error || 'Unknown error');
+        }
+      } else if (config.language === 'sql') {
+        if (result.status === 'success') {
+          analytics.trackSqlExecutionSucceeded(challengeId, executionTimeMs, result.result?.length || 0);
+        } else {
+          const errorType = result.stderr?.includes('syntax') ? 'syntax' :
+                           result.stderr?.includes('schema') ? 'schema' : 'runtime';
+          analytics.trackSqlExecutionFailed(challengeId, executionTimeMs, errorType, result.stderr || result.error || 'Unknown error');
+        }
+      }
 
       // Run validation if execution succeeded
       if (result.status === 'success') {
@@ -306,7 +354,24 @@ export function CodingExercise({ challengeId, lessonId, userId, onExerciseComple
 
         // If validation passed, mark as solved (exerciseState may be null on first attempt)
         if (validation.passed) {
-          await saveState(code, { solved: true, lastExecutionStatus: 'success' });
+          try {
+            await saveState(code, { solved: true, lastExecutionStatus: 'success' });
+          } catch (saveError) {
+            console.error('[CodingExercise] Failed to save solved state:', saveError);
+            // Don't overwrite solved state with error - just log and continue
+            // The UI shows solved based on validationResult.passed
+          }
+          // Track exercise_completed
+          const testCases = config.validation?.testCases || [];
+          analytics.trackExerciseCompleted(
+            challengeId,
+            true,
+            testCases.length,
+            testCases.filter((tc: any) => tc.passed).length || 0,
+            Math.round((Date.now() - executionStartTime) / 1000),
+            0, // hints used - not tracked yet
+            code.length
+          );
           onExerciseComplete?.();
         } else {
           await saveState(code, {
@@ -388,7 +453,8 @@ export function CodingExercise({ challengeId, lessonId, userId, onExerciseComple
     );
   }
 
-  const isSolved = exerciseState?.solved || false;
+  // Consider exercise solved if either persisted state shows solved OR current validation passed
+  const isSolved = exerciseState?.solved || validationResult?.passed || false;
   const lastStatus = exerciseState?.lastExecutionStatus || 'not_run';
 
   return (
@@ -509,6 +575,8 @@ export function CodingExercise({ challengeId, lessonId, userId, onExerciseComple
             executionStatus={executionStatus}
             executionResult={executionResult ?? undefined}
             height={500}
+            onHint={() => analytics.trackHintRequested(challengeId, 0, 'progressive')}
+            showHint={config.language === 'python' || config.language === 'sql'}
           />
         </div>
 

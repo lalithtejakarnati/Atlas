@@ -5,10 +5,11 @@
  * DELETE /api/assessments/[id] - Delete assessment (admin)
  */
 
-import { createServerClient } from '@/lib/server/supabase-server';
-import { createAdminClient } from '@/lib/server/supabase-admin';
-import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
+import { NextRequest, NextResponse } from 'next/server';
+
+import { createAdminClient } from '@/lib/server/supabase-admin';
+import { createServerClient } from '@/lib/server/supabase-server';
 
 export async function GET(
   request: NextRequest,
@@ -16,7 +17,7 @@ export async function GET(
 ) {
   try {
     const cookieStore = await cookies();
-    const supabase = createServerClient(cookieStore);
+    const supabase = await createServerClient(cookieStore);
     const { id } = await params;
 
     // Get current user
@@ -85,9 +86,9 @@ export async function GET(
     }
 
     // Sanitize questions for non-admin users
-    const sanitizedSections = (sections || []).map((section) => ({
+    const sanitizedSections = (sections || []).map((section: any) => ({
       ...section,
-      assessment_questions: (section.assessment_questions || []).map((q) => {
+      assessment_questions: (section.assessment_questions || []).map((q: any) => {
         const config = q.config as any;
         if (!isAdmin && q.type === 'code') {
           return {
@@ -156,7 +157,7 @@ export async function PATCH(
 ) {
   try {
     const cookieStore = await cookies();
-    const supabase = createServerClient(cookieStore);
+    const supabase = await createServerClient(cookieStore);
     const { id } = await params;
 
     // Get current user
@@ -199,7 +200,7 @@ export async function PATCH(
       position,
     } = body;
 
-    const adminClient = createAdminClient();
+    const adminClient = await createAdminClient();
     const { data: assessment, error } = await adminClient
       .from('assessments')
       .update({
@@ -242,7 +243,7 @@ export async function DELETE(
 ) {
   try {
     const cookieStore = await cookies();
-    const supabase = createServerClient(cookieStore);
+    const supabase = await createServerClient(cookieStore);
     const { id } = await params;
 
     // Get current user
@@ -266,7 +267,7 @@ export async function DELETE(
       return NextResponse.json({ error: 'Forbidden - Admin required' }, { status: 403 });
     }
 
-    const adminClient = createAdminClient();
+    const adminClient = await createAdminClient();
     const { error } = await adminClient.from('assessments').delete().eq('id', id);
 
     if (error) {

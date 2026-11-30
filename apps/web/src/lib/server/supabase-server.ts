@@ -1,4 +1,4 @@
-import { createServerClient } from '@supabase/ssr';
+import { createServerClient as createSupabaseSSRClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -10,12 +10,12 @@ const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
  * Server Components can only read cookies, not write them.
  * Session refresh happens in Middleware.
  */
-export async function createSupabaseServerClient() {
+export async function createSupabaseServerClient(): Promise<ReturnType<typeof createSupabaseSSRClient> | null> {
   if (!supabaseUrl || !supabaseAnonKey) {
     return null;
   }
   const cookieStore = await cookies();
-  return createServerClient(supabaseUrl, supabaseAnonKey, {
+  return createSupabaseSSRClient(supabaseUrl, supabaseAnonKey, {
     cookies: {
       getAll() {
         return cookieStore.getAll();
@@ -39,7 +39,7 @@ export async function createSupabaseServerClient() {
  */
 export async function createSupabaseServerClientForHandler(
   cookieStore: Awaited<ReturnType<typeof cookies>> | ReturnType<typeof cookies>
-) {
+): Promise<ReturnType<typeof createSupabaseSSRClient> | null> {
   if (!supabaseUrl || !supabaseAnonKey) {
     return null;
   }
@@ -47,7 +47,7 @@ export async function createSupabaseServerClientForHandler(
   // Handle both sync and async cookies() return types (Next.js 15 compatibility)
   const resolvedCookies = cookieStore instanceof Promise ? await cookieStore : cookieStore;
 
-  return createServerClient(supabaseUrl, supabaseAnonKey, {
+  return createSupabaseSSRClient(supabaseUrl, supabaseAnonKey, {
     cookies: {
       getAll() {
         return resolvedCookies.getAll();
@@ -63,4 +63,13 @@ export async function createSupabaseServerClientForHandler(
       name: 'sb-127-auth-token',
     },
   });
+}
+
+/**
+ * Alias for createSupabaseServerClientForHandler for backward compatibility
+ */
+export async function createServerClient(
+  cookieStore: Awaited<ReturnType<typeof cookies>> | ReturnType<typeof cookies>
+): Promise<ReturnType<typeof createSupabaseSSRClient> | null> {
+  return createSupabaseServerClientForHandler(cookieStore);
 }

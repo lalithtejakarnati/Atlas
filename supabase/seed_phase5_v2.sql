@@ -825,6 +825,46 @@ insert into content_blocks (lesson_id, type, title, content, block_type, block_d
    'What is the difference between <code>null</code> and <code>undefined</code>?',
    'paragraph', '{"answer": "undefined means a variable has been declared but not assigned. null is an explicit assignment meaning no value."}', 4, true);
 
+-- Python Functions lesson content blocks (for python-basics course)
+insert into content_blocks (lesson_id, type, title, content, block_type, block_data, position, published) values
+  ((select id from lessons where slug = 'functions'), 'text', 'Defining and Calling Functions',
+   '<p>A function is a block of code that performs a specific task. Functions help avoid repetition and make code reusable.</p><h3>Function Syntax:</h3><pre><code>def function_name(parameters):\n    # code block\n    return result</code></pre>',
+   'paragraph', '{}', 1, true),
+  ((select id from lessons where slug = 'functions'), 'code-example', 'Function Examples',
+   '# Simple function\ndef greet(name):\n    return f"Hello, {name}!"\n\n# Function with default parameter\ndef greet(name, greeting="Hello"):\n    return f"{greeting}, {name}!"\n\n# Calling functions\nprint(greet("Alice"))\nprint(greet("Bob", "Hi"))',
+   'code', '{"language": "python"}', 2, true),
+  ((select id from lessons where slug = 'functions'), 'interactive-exercise', 'Python Hello World',
+   '',
+   'interactive-exercise', '{"challengeTitle": "Python Hello World"}', 3, true)
+on conflict do nothing;
+
+-- Update metadata for Python Hello World exercise
+update content_blocks
+set metadata = jsonb_build_object('challenge_id', (select id from challenges where title = 'Python Hello World' and lesson_id = (select id from lessons where slug = 'functions')))
+where lesson_id = (select id from lessons where slug = 'functions')
+  and type = 'interactive-exercise'
+  and title = 'Python Hello World';
+
+-- SQL SELECT Statement lesson content blocks (for sql-foundations course)
+insert into content_blocks (lesson_id, type, title, content, block_type, block_data, position, published) values
+  ((select id from lessons where slug = 'select-statement'), 'text', 'Basic SELECT Queries',
+   '<p>The SELECT statement is used to select data from a database.</p><h3>Syntax:</h3><pre><code>SELECT column1, column2, ...\nFROM table_name;\n\n-- Select all columns\nSELECT * FROM table_name;</code></pre><h3>Common Clauses:</h3><ul><li><strong>WHERE</strong> - Filter records</li><li><strong>ORDER BY</strong> - Sort results</li><li><strong>LIMIT</strong> - Limit number of rows returned</li></ul>',
+   'paragraph', '{}', 1, true),
+  ((select id from lessons where slug = 'select-statement'), 'code-example', 'SELECT Examples',
+   '-- Select specific columns\nSELECT first_name, last_name FROM users;\n\n-- Select all columns\nSELECT * FROM users;\n\n-- With WHERE clause\nSELECT * FROM users WHERE age > 18;\n\n-- With ORDER BY\nSELECT * FROM users ORDER BY last_name ASC;\n\n-- With LIMIT\nSELECT * FROM users LIMIT 10;',
+   'code', '{"language": "sql"}', 2, true),
+  ((select id from lessons where slug = 'select-statement'), 'interactive-exercise', 'Basic SELECT Query',
+   '',
+   'interactive-exercise', '{"challengeTitle": "Basic SELECT Query"}', 3, true)
+on conflict do nothing;
+
+-- Update metadata for Basic SELECT Query exercise
+update content_blocks
+set metadata = jsonb_build_object('challenge_id', (select id from challenges where title = 'Basic SELECT Query' and lesson_id = (select id from lessons where slug = 'select-statement')))
+where lesson_id = (select id from lessons where slug = 'select-statement')
+  and type = 'interactive-exercise'
+  and title = 'Basic SELECT Query';
+
 -- =====================================================================
 -- NEW CHALLENGES FOR NEW LESSONS
 -- =====================================================================
@@ -872,6 +912,35 @@ insert into challenges (type, difficulty, domain_slug, title, description, start
    'fruits = ["apple", "banana", "cherry", "date"]\n\nfor i, fruit in enumerate(fruits):\n    print(f"{i}: {fruit}")',
    (select id from lessons where slug = 'loops'),
    'code', 1, true)
+on conflict (lesson_id, title) do nothing;
+
+-- Python Hello World Challenge (for python-basics functions lesson)
+insert into challenges (type, difficulty, domain_slug, title, description, starter_code, solution, lesson_id, exercise_type, position, published) values
+  ('coding', 'beginner', 'backend', 'Python Hello World', 'Write a function that returns "Hello, World!" and call it',
+   '# Write your solution here
+def hello_world():
+    # TODO: Return "Hello, World!"
+    pass
+
+# Call the function and print the result
+print(hello_world())',
+   'def hello_world():
+    return "Hello, World!"
+
+print(hello_world())',
+   (select id from lessons where slug = 'functions'),
+   'code', 1, true)
+on conflict (lesson_id, title) do nothing;
+
+-- SQL Basic SELECT Query Challenge (for sql-foundations select-statement lesson)
+insert into challenges (type, difficulty, domain_slug, title, description, starter_code, solution, lesson_id, exercise_type, position, published) values
+  ('coding', 'beginner', 'database', 'Basic SELECT Query', 'Write a SELECT query to get all users',
+   '-- Write your SQL query here
+-- Select all columns from the users table
+',
+   'SELECT * FROM users;',
+   (select id from lessons where slug = 'select-statement'),
+   'sql', 1, true)
 on conflict (lesson_id, title) do nothing;
 
 -- React useState Challenge
@@ -956,7 +1025,7 @@ insert into challenge_tests (challenge_id, description, input, expected) values
    'Variables logged correctly',
    '{}'::jsonb,
    '{"stdout": "Alice 25 true null undefined\\n"}'::jsonb)
-on conflict do nothing;
+on conflict (challenge_id, description) do nothing;
 
 -- JavaScript Function Tests
 insert into challenge_tests (challenge_id, description, input, expected) values
@@ -964,7 +1033,7 @@ insert into challenge_tests (challenge_id, description, input, expected) values
    'Greets correctly',
    '{}'::jsonb,
    '{"stdout": "Hello, Alice!\\nHello, Bob!\\n"}'::jsonb)
-on conflict do nothing;
+on conflict (challenge_id, description) do nothing;
 
 -- JavaScript Array Methods Tests
 insert into challenge_tests (challenge_id, description, input, expected) values
@@ -972,7 +1041,7 @@ insert into challenge_tests (challenge_id, description, input, expected) values
    'Map, filter, reduce work correctly',
    '{}'::jsonb,
    '{"stdout": "Doubled: 2,4,6,8,10,12,14,16,18,20\\nEvens: 2,4,6,8,10\\nSum: 55\\n"}'::jsonb)
-on conflict do nothing;
+on conflict (challenge_id, description) do nothing;
 
 -- Python Control Flow Tests
 insert into challenge_tests (challenge_id, description, input, expected) values
@@ -980,7 +1049,7 @@ insert into challenge_tests (challenge_id, description, input, expected) values
    'Categorizes correctly',
    '{}'::jsonb,
    '{"stdout": "negative\\nzero\\npositive\\n"}'::jsonb)
-on conflict do nothing;
+on conflict (challenge_id, description) do nothing;
 
 -- Python Loops Tests
 insert into challenge_tests (challenge_id, description, input, expected) values
@@ -988,7 +1057,23 @@ insert into challenge_tests (challenge_id, description, input, expected) values
    'Enumerates correctly',
    '{}'::jsonb,
    '{"stdout": "0: apple\\n1: banana\\n2: cherry\\n3: date\\n"}'::jsonb)
-on conflict do nothing;
+on conflict (challenge_id, description) do nothing;
+
+-- Python Hello World Tests
+insert into challenge_tests (challenge_id, description, input, expected) values
+  ((select id from challenges where title = 'Python Hello World' and lesson_id = (select id from lessons where slug = 'functions')),
+   'Output matches Hello World',
+   '{}'::jsonb,
+   '{"stdout": "Hello, World!\\n"}'::jsonb)
+on conflict (challenge_id, description) do nothing;
+
+-- SQL Basic SELECT Query Tests
+insert into challenge_tests (challenge_id, description, input, expected) values
+  ((select id from challenges where title = 'Basic SELECT Query' and lesson_id = (select id from lessons where slug = 'select-statement')),
+   'Returns all users',
+   '{}'::jsonb,
+   '[{"id":1,"first_name":"Alice","last_name":"Smith","email":"alice@example.com","age":25},{"id":2,"first_name":"Bob","last_name":"Johnson","email":"bob@example.com","age":30},{"id":3,"first_name":"Charlie","last_name":"Williams","email":"charlie@example.com","age":35}]'::jsonb)
+on conflict (challenge_id, description) do nothing;
 
 -- React useState Tests
 insert into challenge_tests (challenge_id, description, input, expected) values
@@ -996,7 +1081,7 @@ insert into challenge_tests (challenge_id, description, input, expected) values
    'Counter renders and updates',
    '{}'::jsonb,
    '{"rendered": true, "initialCount": 0, "incrementWorks": true, "decrementWorks": true}'::jsonb)
-on conflict do nothing;
+on conflict (challenge_id, description) do nothing;
 
 -- React useEffect Tests
 insert into challenge_tests (challenge_id, description, input, expected) values
@@ -1004,7 +1089,7 @@ insert into challenge_tests (challenge_id, description, input, expected) values
    'Timer increments',
    '{}'::jsonb,
    '{"rendered": true, "initialSeconds": 0, "incrementsAfter1s": true}'::jsonb)
-on conflict do nothing;
+on conflict (challenge_id, description) do nothing;
 
 -- TypeScript Basic Types Tests
 insert into challenge_tests (challenge_id, description, input, expected) values
@@ -1012,7 +1097,7 @@ insert into challenge_tests (challenge_id, description, input, expected) values
    'Types compile and function works',
    '{}'::jsonb,
    '{"stdout": "Hello, Alice!\\n", "typesValid": true}'::jsonb)
-on conflict do nothing;
+on conflict (challenge_id, description) do nothing;
 
 -- TypeScript Generics Tests
 insert into challenge_tests (challenge_id, description, input, expected) values
@@ -1020,7 +1105,7 @@ insert into challenge_tests (challenge_id, description, input, expected) values
    'Generic function works',
    '{}'::jsonb,
    '{"stdout": "1\\na\\n", "typesValid": true}'::jsonb)
-on conflict do nothing;
+on conflict (challenge_id, description) do nothing;
 
 -- HTTP Status Codes Tests
 insert into challenge_tests (challenge_id, description, input, expected) values
@@ -1028,7 +1113,7 @@ insert into challenge_tests (challenge_id, description, input, expected) values
    'All status codes categorized',
    '{}'::jsonb,
    '{"correct": true}'::jsonb)
-on conflict do nothing;
+on conflict (challenge_id, description) do nothing;
 
 -- SQL Window Functions Tests
 insert into challenge_tests (challenge_id, description, input, expected) values
@@ -1036,7 +1121,7 @@ insert into challenge_tests (challenge_id, description, input, expected) values
    'Ranks users by age',
    '{}'::jsonb,
    '[{"id":3,"first_name":"Charlie","last_name":"Williams","age":35,"rank":1},{"id":2,"first_name":"Bob","last_name":"Johnson","age":30,"rank":2},{"id":1,"first_name":"Alice","last_name":"Smith","age":25,"rank":3}]'::jsonb)
-on conflict do nothing;
+on conflict (challenge_id, description) do nothing;
 
 -- SQL Recursive CTE Tests
 insert into challenge_tests (challenge_id, description, input, expected) values
@@ -1044,7 +1129,7 @@ insert into challenge_tests (challenge_id, description, input, expected) values
    'Generates 1-10',
    '{}'::jsonb,
    '[{"n":1},{"n":2},{"n":3},{"n":4},{"n":5},{"n":6},{"n":7},{"n":8},{"n":9},{"n":10}]'::jsonb)
-on conflict do nothing;
+on conflict (challenge_id, description) do nothing;
 
 -- SQL JSONB Tests
 insert into challenge_tests (challenge_id, description, input, expected) values
@@ -1052,7 +1137,7 @@ insert into challenge_tests (challenge_id, description, input, expected) values
    'Finds premium users',
    '{}'::jsonb,
    '[{"id":1,"first_name":"Alice","metadata":{"premium":"true"}},{"id":2,"first_name":"Bob","metadata":{"premium":"true"}}]'::jsonb)
-on conflict do nothing;
+on conflict (challenge_id, description) do nothing;
 
 -- =====================================================================
 -- LESSON PREREQUISITES

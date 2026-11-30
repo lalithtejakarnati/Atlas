@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from 'react';
 import { FilePlus, FolderOpen, RotateCw, Save, Terminal } from 'lucide-react';
+import { useState } from 'react';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/card';
 import { Button } from '@/components/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/card';
 import { Navigation } from '@/components/navigation';
 
 const languages = [
@@ -53,7 +53,7 @@ export default function PlaygroundPage() {
   return (
     <div className="min-h-screen bg-background">
       <Navigation />
-      <main className="container mx-auto px-4 py-8">
+      <main id="main-content" className="container mx-auto px-4 py-8">
         <div className="mb-6">
           <h1 className="text-3xl font-bold mb-2">Interactive Lab</h1>
           <p className="text-muted-foreground">Experiment with code in your browser</p>

@@ -5,9 +5,10 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useState, useEffect } from 'react';
+
 import { Assessment, AssessmentSection, AssessmentQuestion } from '@/lib/assessment/types';
 
 interface AssessmentDetailPageProps {
@@ -25,6 +26,9 @@ interface AssessmentDetailData {
     attempts_used: number;
     can_attempt: boolean;
   };
+  user_attempts: any[];
+  attempts_used: number;
+  can_attempt: boolean;
 }
 
 export default function AssessmentDetailPage({ params }: AssessmentDetailPageProps) {
@@ -51,7 +55,13 @@ export default function AssessmentDetailPage({ params }: AssessmentDetailPagePro
         throw new Error(result.error || 'Failed to load assessment');
       }
 
-      setData(result);
+      // API returns { assessment: { ... } }, we need to flatten user_attempts, attempts_used, can_attempt
+      setData({
+        assessment: result.assessment,
+        user_attempts: result.assessment.user_attempts || [],
+        attempts_used: result.assessment.attempts_used || 0,
+        can_attempt: result.assessment.can_attempt !== undefined ? result.assessment.can_attempt : true,
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load assessment');
     } finally {

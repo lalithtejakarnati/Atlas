@@ -10,6 +10,8 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 interface AttemptTimerProps {
   initialTimeRemaining: number; // seconds
   timeLimit?: number; // total seconds
+  assessmentId: string;
+  attemptId: string;
   onTimeExpire: () => void;
   onSync?: (serverTimeRemaining: number) => void;
   syncInterval?: number; // milliseconds
@@ -18,6 +20,8 @@ interface AttemptTimerProps {
 export function AttemptTimer({
   initialTimeRemaining,
   timeLimit,
+  assessmentId,
+  attemptId,
   onTimeExpire,
   onSync,
   syncInterval = 30000, // sync every 30 seconds
@@ -27,7 +31,6 @@ export function AttemptTimer({
   const [isSyncing, setIsSyncing] = useState(false);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
   const syncIntervalRef = useRef<NodeJS.Timeout | null>(null);
-  const startTimeRef = useRef(Date.now());
   const onTimeExpireRef = useRef(onTimeExpire);
 
   // Keep callback ref updated
@@ -69,24 +72,31 @@ export function AttemptTimer({
 
     setIsSyncing(true);
     try {
-      // In a real implementation, this would call an API endpoint
-      // to get the server-authoritative time remaining
-      // For now, we'll calculate based on start time
-      const elapsed = Math.floor((Date.now() - startTimeRef.current) / 1000);
-      const serverTimeRemaining = timeLimit ? Math.max(0, timeLimit - elapsed) : timeRemaining;
+      const response = await fetch(`/api/assessments/${assessmentId}/attempts/${attemptId}/sync`);
+      if (response.ok) {
+        const data = await response.json();
+        const serverTimeRemaining = data.time_remaining_seconds;
 
-      // Check for significant drift (>5 seconds)
-      const drift = Math.abs(serverTimeRemaining - timeRemaining);
-      if (drift > 5) {
-        setTimeRemaining(serverTimeRemaining);
-        onSync?.(serverTimeRemaining);
+        // Check for significant drift (>5 seconds)
+        const drift = Math.abs(serverTimeRemaining - timeRemaining);
+        if (drift > 5) {
+          setTimeRemaining(serverTimeRemaining);
+          onSync?.(serverTimeRemaining);
+        }
+
+        // Handle server-reported expiration
+        if (data.is_expired && !isExpired) {
+          setIsExpired(true);
+          setTimeRemaining(0);
+          onTimeExpireRef.current();
+        }
       }
     } catch (error) {
       console.warn('Timer sync failed:', error);
     } finally {
       setIsSyncing(false);
     }
-  }, [isSyncing, isExpired, timeLimit, timeRemaining, onSync]);
+  }, [isSyncing, isExpired, assessmentId, attemptId, timeRemaining, onSync]);
 
   // Sync interval
   useEffect(() => {
@@ -176,7 +186,7 @@ export function AttemptTimer({
           <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
             <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
           </svg>
-          <span className="text-xs font-medium">Hurry!</span>
+          <span className="text-xs font-medium">Hurry</span>
         </div>
       )}
 
@@ -185,7 +195,7 @@ export function AttemptTimer({
           <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
             <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
           </svg>
-          <span className="text-sm font-medium">Time's up!</span>
+          <span className="text-sm font-medium">Time&apos;s up!</span>
         </div>
       )}
     </div>

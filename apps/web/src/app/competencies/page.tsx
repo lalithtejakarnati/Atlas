@@ -5,8 +5,9 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useState, useEffect } from 'react';
+
 import { UserCompetency, Competency, UserCompetencyStatus } from '@/lib/assessment/types';
 
 interface CompetencyDashboardData {
@@ -124,7 +125,7 @@ export default function CompetenciesPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div id="main-content" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900">Competency Dashboard</h1>

@@ -3,7 +3,9 @@ import { Inter } from 'next/font/google';
 import { ThemeProvider } from 'next-themes';
 import { ReactNode } from 'react';
 
+import { GlobalErrorBoundary } from '@/components/ErrorBoundary';
 import { AuthProvider } from '@/contexts/auth-context';
+import { ToastProvider } from '@/hooks/use-toast';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -26,6 +28,9 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body className={`${inter.variable} antialiased`}>
+        <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:p-4 focus:bg-background focus:text-primary">
+          Skip to main content
+        </a>
         <ThemeProvider
           attribute="class"
           defaultTheme="system"
@@ -33,7 +38,11 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <AuthProvider>
-            {children}
+            <ToastProvider>
+              <GlobalErrorBoundary>
+                {children}
+              </GlobalErrorBoundary>
+            </ToastProvider>
           </AuthProvider>
         </ThemeProvider>
       </body>

@@ -33,6 +33,13 @@ function getAdminClient() {
 }
 
 /**
+ * Alias for getAdminClient for backward compatibility
+ */
+export async function createAdminClient() {
+  return getAdminClient();
+}
+
+/**
  * Get the authenticated user from their session cookie.
  * This uses the service-role client to verify the session.
  */

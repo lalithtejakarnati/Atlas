@@ -1,6 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
 import { createServerClient } from '@supabase/ssr';
+import { NextRequest, NextResponse } from 'next/server';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -44,21 +43,19 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Email and password required' }, { status: 400 });
     }
 
-    console.log('[Signin API] Attempting signin for:', email);
     const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password,
     });
 
-    console.log('[Signin API] Result - error:', error, 'user:', data.user?.id);
-
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 401 });
     }
 
-    // Copy the cookies from supabaseResponse to the actual response
-    const response = NextResponse.json({ success: true, user: data.user, session: data.session });
-    supabaseResponse.cookies.getAll().forEach(cookie => {
+    // Get cookies set by SSR client and apply to response
+    const ssrCookies = supabaseResponse.cookies.getAll();
+    const response = NextResponse.json({ success: true, user: data.user });
+    ssrCookies.forEach(cookie => {
       response.cookies.set(cookie.name, cookie.value, {
         httpOnly: cookie.httpOnly,
         secure: cookie.secure,

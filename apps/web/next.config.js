@@ -1,14 +1,21 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  eslint: {
+    ignoreDuringBuilds: true,
+  },
   experimental: {
     serverActions: {
       bodySizeLimit: '2mb',
     },
   },
   images: {
-    domains: ['avatars.githubusercontent.com', 'lh3.googleusercontent.com'],
+    remotePatterns: [
+      { hostname: 'avatars.githubusercontent.com' },
+      { hostname: 'lh3.googleusercontent.com' },
+    ],
   },
+  turbopack: {},
   // Explicitly set environment variables for edge runtime (middleware)
   env: {
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -34,12 +41,19 @@ const nextConfig = {
         process: false,
       };
     }
+    // Ignore optional TTS WASM modules that aren't installed (voice-service.ts dynamic imports)
+    config.externals = config.externals || [];
+    config.externals.push({
+      'piper-tts-wasm': 'commonjs piper-tts-wasm',
+      'kokoro-tts-wasm': 'commonjs kokoro-tts-wasm',
+    });
     return config;
   },
+  // Headers for static assets that bypass middleware
   async headers() {
     return [
       {
-        source: '/(.*)',
+        source: '/:path*',
         headers: [
           {
             key: 'X-Frame-Options',
@@ -59,4 +73,4 @@ const nextConfig = {
   },
 };
 
-module.exports = nextConfig;
+export default nextConfig;

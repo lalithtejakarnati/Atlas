@@ -3,9 +3,10 @@
  * GET /api/users/[userId]/competencies/[competencyId]/evidence - Get evidence history
  */
 
-import { createServerClient } from '@/lib/server/supabase-server';
-import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
+import { NextRequest, NextResponse } from 'next/server';
+
+import { createServerClient } from '@/lib/server/supabase-server';
 
 export async function GET(
   request: NextRequest,
@@ -13,7 +14,7 @@ export async function GET(
 ) {
   try {
     const cookieStore = await cookies();
-    const supabase = createServerClient(cookieStore);
+    const supabase = await createServerClient(cookieStore);
     const { userId, competencyId } = await params;
 
     // Get current user

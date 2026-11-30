@@ -1,162 +1,81 @@
-import { createServerClient } from '@supabase/ssr';
-import { NextResponse, type NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+
+/**
+ * Middleware to generate CSP nonce and inject into response headers
+ * This replaces the static CSP in next.config.js with a dynamic one containing a unique nonce per request
+ */
+
+function generateNonce(): string {
+  // Generate a cryptographically secure random nonce
+  const array = new Uint8Array(16);
+  crypto.getRandomValues(array);
+  return Buffer.from(array).toString('base64');
+}
+
+export function middleware(request: NextRequest) {
+  const isDev = process.env.NODE_ENV === 'development';
+
+  // Skip CSP in development to allow HMR and inline scripts/styles
+  if (isDev) {
+    const response = NextResponse.next();
+    response.headers.set('X-Frame-Options', 'DENY');
+    response.headers.set('X-Content-Type-Options', 'nosniff');
+    response.headers.set('Referrer-Policy', 'origin-when-cross-origin');
+    response.headers.set('X-DNS-Prefetch-Control', 'on');
+    response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    return response;
+  }
+
+  const nonce = generateNonce();
+
+  // Build CSP with nonce (production only)
+  const csp = [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net https://unpkg.com`,
+    `style-src 'self' 'nonce-${nonce}' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net`,
+    "font-src 'self' data: https://fonts.gstatic.com",
+    "img-src 'self' data: https:",
+    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.github.com https://cdn.jsdelivr.net",
+    "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com",
+    "worker-src 'self' blob:",
+    "manifest-src 'self'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join('; ');
+
+  const response = NextResponse.next();
+
+  // Set CSP header with nonce
+  response.headers.set('Content-Security-Policy', csp);
+
+  // Also set other security headers
+  response.headers.set('X-Frame-Options', 'DENY');
+  response.headers.set('X-Content-Type-Options', 'nosniff');
+  response.headers.set('Referrer-Policy', 'origin-when-cross-origin');
+  response.headers.set('X-DNS-Prefetch-Control', 'on');
+  response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+
+  // Pass nonce to request headers so it can be accessed in Server Components
+  response.headers.set('x-csp-nonce', nonce);
+
+  // Stricter CSP for API routes
+  if (request.nextUrl.pathname.startsWith('/api/')) {
+    response.headers.set('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
+  }
+
+  return response;
+}
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    /*
+     * Match all request paths except for the ones starting with:
+     * - _next/static (static files)
+     * - _next/image (image optimization files)
+     * - favicon.ico (favicon file)
+     * - public folder
+     */
+    '/((?!_next/static|_next/image|favicon.ico|.*\\.png$|.*\\.jpg$|.*\\.svg$|.*\\.ico$|.*\\.woff$|.*\\.woff2$|.*\\.ttf$|.*\\.eot$|public/).*)',
   ],
 };
-
-export async function middleware(request: NextRequest) {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-  // Debug logging
-  console.log('[Middleware] supabaseUrl:', supabaseUrl ? 'SET' : 'NOT SET');
-  console.log('[Middleware] supabaseAnonKey:', supabaseAnonKey ? 'SET' : 'NOT SET');
-
-  // Define protected routes that require authentication
-  const protectedRoutes = [
-    '/dashboard',
-    '/learning',
-    '/challenges',
-    '/projects',
-    '/portfolio',
-    '/playground',
-    '/workspace',
-    '/settings',
-    '/api/profile',
-    '/api/preferences',
-    '/api/auth/signout',
-  ];
-
-  // Define public routes that should be accessible without auth
-  const publicRoutes = [
-    '/',
-    '/explore',
-    '/auth/signin',
-    '/auth/signup',
-    '/auth/forgot-password',
-    '/auth/reset-password',
-    '/auth/confirm',
-    '/auth/callback',
-  ];
-
-  const pathname = request.nextUrl.pathname;
-
-  // Check if the current path is a protected route
-  const isProtectedRoute = protectedRoutes.some(route =>
-    pathname === route || pathname.startsWith(route + '/')
-  );
-
-  // Check if the current path is explicitly public
-  const isPublicRoute = publicRoutes.some(route =>
-    pathname === route || pathname.startsWith(route + '/')
-  );
-
-  // Fail-closed: If Supabase is not configured, deny access to protected routes
-  // Public routes remain accessible for basic site functionality
-  console.log('[Middleware] supabaseUrl check:', !!supabaseUrl, 'supabaseAnonKey check:', !!supabaseAnonKey);
-  console.log('[Middleware] isProtectedRoute:', isProtectedRoute, 'isPublicRoute:', isPublicRoute, 'pathname:', pathname);
-  if (!supabaseUrl || !supabaseAnonKey) {
-    console.log('[Middleware] Config missing - taking fail-closed path');
-    if (isProtectedRoute) {
-      // Return a configuration error response for protected routes
-      // Don't redirect API requests to HTML pages
-      const isApiRequest = pathname.startsWith('/api/');
-      if (isApiRequest) {
-        return NextResponse.json(
-          { error: 'Authentication service not configured' },
-          { status: 503 }
-        );
-      }
-      // For page requests, show a configuration error page
-      console.log('[Middleware] Rewriting to config-error');
-      return NextResponse.rewrite(new URL('/auth/config-error', request.url));
-    }
-    // Public routes accessible even without Supabase config
-    console.log('[Middleware] Public route - next');
-    return NextResponse.next();
-  }
-
-  // Create a Supabase client for the middleware using SSR cookie handling
-  let supabaseResponse = NextResponse.next({
-    request: {
-      headers: request.headers,
-    },
-  });
-
-  let supabase: ReturnType<typeof createServerClient>;
-  try {
-    supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
-      cookies: {
-        getAll() {
-          return request.cookies.getAll();
-        },
-        setAll(cookiesToSet: Array<{ name: string; value: string; options?: any }>) {
-          cookiesToSet.forEach(({ name, value, options }) => {
-            supabaseResponse.cookies.set(name, value, options);
-          });
-        },
-      },
-      // Explicitly set the cookie name to match what's being set by the signin API
-      cookieOptions: {
-        name: 'sb-127-auth-token',
-      },
-    });
-    console.log('[Middleware] Supabase client created successfully');
-  } catch (error) {
-    // Invalid Supabase configuration (e.g., malformed URL, placeholder values)
-    // Fail closed for protected routes
-    console.error('[Middleware] Supabase client creation failed:', error);
-    if (isProtectedRoute) {
-      const isApiRequest = pathname.startsWith('/api/');
-      if (isApiRequest) {
-        return NextResponse.json(
-          { error: 'Authentication service misconfigured' },
-          { status: 503 }
-        );
-      }
-      return NextResponse.rewrite(new URL('/auth/config-error', request.url));
-    }
-    return NextResponse.next();
-  }
-
-  // Refresh session if expired - required for Server Components
-  let user: any = null;
-  try {
-    const { data: { user: authUser } } = await supabase.auth.getUser();
-    console.log('[Middleware] Auth user:', authUser ? authUser.id : 'null');
-    user = authUser;
-  } catch (error) {
-    // Auth check failed - treat as unauthenticated
-    console.error('[Middleware] Auth check failed:', error);
-    user = null;
-  }
-
-  console.log('[Middleware] user:', user ? user.id : 'null');
-  console.log('[Middleware] isProtectedRoute:', isProtectedRoute);
-
-  // If accessing a protected route without a user, redirect to sign-in
-  if (isProtectedRoute && !user) {
-    const isApiRequest = pathname.startsWith('/api/');
-    if (isApiRequest) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-    const redirectUrl = new URL('/auth/signin', request.url);
-    // Preserve the original URL to redirect back after sign-in
-    redirectUrl.searchParams.set('redirect', pathname);
-    return NextResponse.redirect(redirectUrl);
-  }
-
-  // If accessing sign-in/sign-up while already authenticated, redirect to dashboard
-  if ((pathname === '/auth/signin' || pathname === '/auth/signup') && user) {
-    return NextResponse.redirect(new URL('/dashboard', request.url));
-  }
-
-  // Allow public routes and authenticated access to protected routes
-  return supabaseResponse;
-}

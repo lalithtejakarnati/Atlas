@@ -5,12 +5,13 @@
 
 'use client';
 
-import { useState, useCallback } from 'react';
-import { AssessmentQuestion, QuestionConfig, MultipleChoiceConfig, MultipleSelectConfig, TrueFalseConfig, ShortAnswerConfig, CodeQuestionConfig } from '@/lib/assessment/types';
 import dynamic from 'next/dynamic';
+import { useState, useCallback } from 'react';
 
-// Lazy load Monaco editor for code questions
-const CodeEditor = dynamic(() => import('@/components/CodeEditor').then(mod => mod.CodeEditor), {
+import { AssessmentQuestion, QuestionConfig, MultipleChoiceConfig, MultipleSelectConfig, TrueFalseConfig, ShortAnswerConfig, CodeQuestionConfig } from '@/lib/assessment/types';
+
+// Lazy load Monaco editor adapter for code questions
+const CodeEditor = dynamic(() => import('@/components/assessment/CodeEditorAdapter').then(mod => mod.CodeEditorAdapter), {
   ssr: false,
   loading: () => <div className="h-64 bg-gray-50 rounded border animate-pulse" />,
 });
@@ -242,7 +243,7 @@ function TrueFalseRenderer({
           { value: false, label: 'False' },
         ].map((option) => (
           <label
-            key={option.value}
+            key={String(option.value)}
             className={`flex-1 flex items-center justify-center p-4 border rounded-lg cursor-pointer transition-all ${
               disabled ? 'opacity-50 cursor-not-allowed' : 'hover:border-blue-300 hover:bg-blue-50'
             } ${userAnswer === option.value ? 'border-blue-500 bg-blue-50' : 'border-gray-200'}`}
@@ -250,7 +251,7 @@ function TrueFalseRenderer({
             <input
               type="radio"
               name={`question-${question.id}`}
-              value={option.value}
+              value={String(option.value)}
               checked={userAnswer === option.value}
               onChange={() => handleChange(option.value)}
               disabled={disabled}
@@ -385,7 +386,7 @@ function CodeQuestionRenderer({
         value={code}
         onChange={handleCodeChange}
         disabled={disabled || showFeedback}
-        height="400px"
+        height={400}
         theme="vs-dark"
       />
 

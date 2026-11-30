@@ -5,9 +5,10 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useState, useEffect, use } from 'react';
+
 import { AssessmentAttempt } from '@/lib/assessment/types';
 
 interface AttemptHistoryPageProps {
@@ -15,6 +16,7 @@ interface AttemptHistoryPageProps {
 }
 
 export default function AttemptHistoryPage({ params }: AttemptHistoryPageProps) {
+  const { id } = use(params);
   const router = useRouter();
   const [attempts, setAttempts] = useState<AssessmentAttempt[]>([]);
   const [loading, setLoading] = useState(true);
@@ -100,7 +102,7 @@ export default function AttemptHistoryPage({ params }: AttemptHistoryPageProps) 
           </Link>
 
           <Link
-            href={`/assessments/${(await params).id}`}
+            href={`/assessments/${id}`}
             className="inline-flex items-center text-gray-500 hover:text-gray-700 mb-4"
           >
             <svg className="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -121,7 +123,7 @@ export default function AttemptHistoryPage({ params }: AttemptHistoryPageProps) 
             <h3 className="mt-2 text-lg font-medium text-gray-900">No attempts yet</h3>
             <p className="mt-1 text-gray-500">Start your first attempt to see history here.</p>
             <Link
-              href={`/assessments/${(await params).id}`}
+              href={`/assessments/${id}`}
               className="mt-4 inline-block px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
             >
               Start Assessment
@@ -173,7 +175,7 @@ export default function AttemptHistoryPage({ params }: AttemptHistoryPageProps) 
                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                       {attempt.status === 'submitted' && (
                         <Link
-                          href={`/assessments/${(await params).id}/attempt/${attempt.id}/results`}
+                          href={`/assessments/${id}/attempt/${attempt.id}/results`}
                           className="text-blue-600 hover:text-blue-900"
                         >
                           View Results
@@ -181,7 +183,7 @@ export default function AttemptHistoryPage({ params }: AttemptHistoryPageProps) 
                       )}
                       {attempt.status === 'in_progress' && (
                         <button
-                          onClick={() => router.push(`/assessments/${(await params).id}/attempt/${attempt.id}`)}
+                          onClick={() => router.push(`/assessments/${id}/attempt/${attempt.id}`)}
                           className="text-blue-600 hover:text-blue-900"
                         >
                           Continue
