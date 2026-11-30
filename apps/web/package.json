@@ -22,7 +22,7 @@
     "@atlas/ui": "workspace:*",
     "@electric-sql/pglite": "0.2.14",
     "@mediapipe/tasks-vision": "^1.2.3",
-    "@monaco-editor/react": "4.6.0",
+    "@monaco-editor/react": "4.7.0",
     "@radix-ui/react-checkbox": "^1.4.1",
     "@radix-ui/react-dialog": "^1.1.0",
     "@radix-ui/react-dropdown-menu": "^2.1.0",
